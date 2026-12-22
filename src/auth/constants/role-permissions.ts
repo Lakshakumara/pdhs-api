@@ -78,6 +78,7 @@ export const ROLE_PERMISSIONS: Record<RoleType, Permission[]> = {
     Permission.REPAIR_REQUEST_VIEW,
     Permission.REPAIR_REQUEST_CREATE,
     Permission.REPAIR_REQUEST_UPDATE,
+    Permission.REPAIR_REQUEST_APPROVE_PDHS,
 
     Permission.SUPPLIER_VIEW,
     Permission.SUPPLIER_CREATE,
@@ -136,6 +137,7 @@ export const ROLE_PERMISSIONS: Record<RoleType, Permission[]> = {
     Permission.REPAIR_REQUEST_VIEW,
     Permission.REPAIR_REQUEST_CREATE,
     Permission.REPAIR_REQUEST_UPDATE,
+    Permission.REPAIR_REQUEST_APPROVE_RDHS,
 
     Permission.WORK_ORDER_VIEW,
 
@@ -165,6 +167,7 @@ export const ROLE_PERMISSIONS: Record<RoleType, Permission[]> = {
     Permission.EQUIPMENT_ASSIGN,
 
     Permission.REPAIR_REQUEST_VIEW,
+    Permission.REPAIR_REQUEST_APPROVE_RDHS,
     Permission.WORK_ORDER_VIEW,
 
     Permission.PAYMENT_APPROVE_RDHS,
@@ -201,6 +204,7 @@ export const ROLE_PERMISSIONS: Record<RoleType, Permission[]> = {
     Permission.REPAIR_REQUEST_VIEW,
     Permission.REPAIR_REQUEST_CREATE,
     Permission.REPAIR_REQUEST_UPDATE,
+    Permission.REPAIR_REQUEST_APPROVE_MS,
 
     Permission.SUPPLIER_VIEW,
     Permission.SUPPLIER_CREATE,
@@ -232,6 +236,7 @@ export const ROLE_PERMISSIONS: Record<RoleType, Permission[]> = {
 
     Permission.REPAIR_REQUEST_CREATE,
     Permission.REPAIR_REQUEST_UPDATE,
+    Permission.REPAIR_REQUEST_APPROVE_MS,
 
     Permission.SUPPLIER_VIEW,
     Permission.SUPPLIER_CREATE,

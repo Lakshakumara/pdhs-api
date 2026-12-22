@@ -29,7 +29,7 @@ export class EquipmentService {
     const { where, skip, take, page, size } = this.queryBuilder.build(
       query,
       scopeWhere,
-      ['name', 'serialNumber', 'modelNumber'],
+      ['name', 'serialNumber', 'modelNumber', 'type'],
       ['category', 'status', 'assignedInstitutionId', 'supplierId'],
     );
 
@@ -68,6 +68,31 @@ export class EquipmentService {
     };
   }
 
+  // ── DISTINCT EQUIPMENT TYPES (for editable combobox) ──────────────
+  async findEquipmentTypes(search?: string): Promise<string[]> {
+    const trimmed = search?.trim();
+    const rows = await this.prisma.equipment.findMany({
+      where: {
+        type: {
+          not: null,
+          ...(trimmed ? { contains: trimmed, mode: 'insensitive' } : {}),
+        },
+      },
+      distinct: ['type'],
+      select: { type: true },
+      orderBy: { type: 'asc' },
+    });
+
+    const seen = new Map<string, string>();
+    for (const row of rows) {
+      const value = row.type?.trim();
+      if (!value) continue;
+      const key = value.toLowerCase();
+      if (!seen.has(key)) seen.set(key, value);
+    }
+    return Array.from(seen.values());
+  }
+
   // ── CREATE ────────────────────────────────────────────────────────
   async addEquipment(
     activeRole: JwtRoleClaim,
@@ -91,9 +116,15 @@ export class EquipmentService {
       if (sup) resolvedSupplierName = sup.name;
     }
 
+    const normalizedType =
+      equipmentData.type !== undefined
+        ? equipmentData.type?.trim() || null
+        : undefined;
+
     const equipment = await this.prisma.equipment.create({
       data: {
         ...equipmentData,
+        ...(normalizedType !== undefined ? { type: normalizedType } : {}),
         supplierName: resolvedSupplierName,
         assignedInstitution: assignedInstitutionId
           ? { connect: { id: assignedInstitutionId } }
@@ -149,10 +180,16 @@ export class EquipmentService {
       if (sup) resolvedSupplierName = sup.name;
     }
 
+    const normalizedType =
+      equipmentData.type !== undefined
+        ? equipmentData.type?.trim() || null
+        : undefined;
+
     const updated = await this.prisma.equipment.update({
       where: { id },
       data: {
         ...equipmentData,
+        ...(normalizedType !== undefined ? { type: normalizedType } : {}),
         ...(resolvedSupplierName !== undefined
           ? { supplierName: resolvedSupplierName }
           : {}),

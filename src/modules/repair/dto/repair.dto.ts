@@ -270,10 +270,27 @@ export class RecordPaymentDto {
   comment?: string;
 }
 
+export class ApproveRepairRequestDto {
+  @IsString()
+  @IsIn(['MS', 'RDHS', 'PDHS'])
+  stage!: 'MS' | 'RDHS' | 'PDHS';
+
+  @IsBoolean()
+  approved!: boolean;
+
+  @IsOptional()
+  @IsString()
+  comment?: string;
+}
+
 export class ApproveStageDto {
   @IsString()
   @IsIn(['MS', 'RDHS', 'PDHS'])
   stage!: 'MS' | 'RDHS' | 'PDHS';
+
+  @IsOptional()
+  @IsBoolean()
+  approved?: boolean;
 
   @IsOptional()
   @IsString()

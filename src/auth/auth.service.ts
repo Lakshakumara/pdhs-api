@@ -20,6 +20,7 @@ import {
 import { AuditService } from '../modules/audit/audit.service';
 import { AUDIT_ACTIONS } from '../modules/audit/audit.constants';
 import { AuditContext } from '../common/utils/audit-context.util';
+import { MailService } from './mail.service';
 
 export interface RequestMeta {
   ip?: string;
@@ -36,6 +37,7 @@ export class AuthService {
     private jwtService: JwtService,
     private configService: ConfigService,
     private auditService: AuditService,
+    private mailService: MailService,
   ) {}
 
   // ───────────────────────────────────────────────────────────────────────
@@ -348,11 +350,25 @@ export class AuthService {
       },
     });
 
-    // TODO: wire up MailService and email `plaintextToken` to user.email
-    // as a reset link, e.g. https://app/reset-password?token=<plaintextToken>
-    console.log(
-      `[DEV] Password reset token for ${user.email}: ${plaintextToken}`,
-    );
+    const appUrl = (
+      this.configService.get<string>('APP_URL') ?? 'http://localhost:4200'
+    ).replace(/\/$/, '');
+    const resetUrl = `${appUrl}/reset-password?token=${plaintextToken}`;
+
+    if (!user.email) {
+      // No email on the account — console fallback only (dev/seed).
+      console.log(
+        `[DEV] Password reset (no email on account) for ${user.username}: ${resetUrl}`,
+      );
+      return;
+    }
+
+    await this.mailService.sendPasswordResetEmail({
+      to: user.email,
+      fullName: user.fullName,
+      resetUrl,
+      expiresMinutes: PASSWORD_RESET_TTL_HOURS * 60,
+    });
   }
 
   async resetPassword(token: string, newPassword: string): Promise<void> {

@@ -39,6 +39,13 @@ export class EquipmentController {
     return this.service.findEquipment(activeRole, query);
   }
 
+  // ── GET /api/equipment/types ──────────────────────────────────────
+  @Get('types')
+  @RequirePermission(Permission.EQUIPMENT_VIEW)
+  findEquipmentTypes(@Query('search') search?: string) {
+    return this.service.findEquipmentTypes(search);
+  }
+
   // ── POST /api/equipment (+ /add) ──────────────────────────────────
   @Post(['', 'add'])
   @RequirePermission(Permission.EQUIPMENT_CREATE)

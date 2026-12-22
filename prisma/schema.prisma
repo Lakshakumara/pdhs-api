@@ -202,6 +202,7 @@ model Equipment {
   name                  String
   description           String?
   category              String
+  type                  String?
   manufacturer          String?
   countryOfOrigin       String?
   supplierId            String?
@@ -229,6 +230,7 @@ model Equipment {
 
   @@index([status])
   @@index([category])
+  @@index([type])
   @@index([assignedInstitutionId])
   @@index([supplierId])
   @@index([name])
@@ -285,6 +287,13 @@ model RepairRequest {
   submittedByUserId     String
   submissionDate        DateTime
   institutionId         String
+  // Three-level repair request approval chain: MS → RDHS → PDHS
+  msApproval            Boolean     @default(false)
+  msApprovalComment     String?
+  rdhsApproval          Boolean     @default(false)
+  rdhsApprovalComment   String?
+  pdhsApproval          Boolean     @default(false)
+  pdhsApprovalComment   String?
   createdAt             DateTime    @default(now())
   updatedAt             DateTime    @updatedAt
   equipment             Equipment   @relation(fields: [equipmentId], references: [id])
@@ -323,8 +332,11 @@ model WorkOrder {
   // Post-repair chain: feedback → payment → MS → RDHS → PDHD approvals
   feedbackComment        String?
   paymentComment         String?
+  msApproval             Boolean              @default(false)
   msApprovalComment      String?
+  rdhsApproval           Boolean              @default(false)
   rdhsApprovalComment    String?
+  pdhsApproval           Boolean              @default(false)
   pdhsApprovalComment    String?
 
   @@index([status])

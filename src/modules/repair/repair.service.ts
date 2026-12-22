@@ -18,6 +18,7 @@ import {
   VendorCompletedDto,
   SubmitFeedbackDto,
   RecordPaymentDto,
+  ApproveRepairRequestDto,
   ApproveStageDto,
 } from './dto/repair.dto';
 import { AuditContext } from 'src/common/utils/audit-context.util';
@@ -367,6 +368,104 @@ export class RepairService {
     return { workOrderId, status: 'MS_APPROVAL', updated };
   }
 
+  async approveRepairRequest(
+    activeRole: JwtRoleClaim,
+    repairRequestId: string,
+    dto: ApproveRepairRequestDto,
+    ctx: AuditContext,
+  ) {
+    const stages: Record<
+      'MS' | 'RDHS' | 'PDHS',
+      {
+        boolField: 'msApproval' | 'rdhsApproval' | 'pdhsApproval';
+        commentField:
+          | 'msApprovalComment'
+          | 'rdhsApprovalComment'
+          | 'pdhsApprovalComment';
+        prerequisite?: 'msApproval' | 'rdhsApproval';
+        prerequisiteLabel?: string;
+        nextApproval?: 'rdhsApproval' | 'pdhsApproval';
+        nextLabel?: string;
+        label: string;
+      }
+    > = {
+      MS: {
+        boolField: 'msApproval',
+        commentField: 'msApprovalComment',
+        nextApproval: 'rdhsApproval',
+        nextLabel: 'RDHS',
+        label: 'Medical Superintendent',
+      },
+      RDHS: {
+        boolField: 'rdhsApproval',
+        commentField: 'rdhsApprovalComment',
+        prerequisite: 'msApproval',
+        prerequisiteLabel: 'Medical Superintendent (MS)',
+        nextApproval: 'pdhsApproval',
+        nextLabel: 'PDHS',
+        label: 'RDHS',
+      },
+      PDHS: {
+        boolField: 'pdhsApproval',
+        commentField: 'pdhsApprovalComment',
+        prerequisite: 'rdhsApproval',
+        prerequisiteLabel: 'RDHS',
+        label: 'Provincial Director (PDHS)',
+      },
+    };
+
+    const s = stages[dto.stage];
+    if (!s) throw new BadRequestException('Invalid approval stage');
+
+    const scopeWhere = this.scopeService.scopeWhere(activeRole);
+    const rr = await this.prisma.repairRequest.findFirst({
+      where: { id: repairRequestId, ...scopeWhere },
+    });
+
+    if (!rr) throw new NotFoundException('Repair request not found');
+    if (s.prerequisite && !rr[s.prerequisite]) {
+      throw new BadRequestException(
+        `${s.label} approval requires prior ${s.prerequisiteLabel} approval.`,
+      );
+    }
+    if (s.nextApproval && rr[s.nextApproval]) {
+      throw new BadRequestException(
+        `Cannot modify ${s.label} approval after ${s.nextLabel} has already approved.`,
+      );
+    }
+
+    const updated = await this.prisma.repairRequest.update({
+      where: { id: repairRequestId },
+      data: {
+        [s.boolField]: dto.approved,
+        [s.commentField]: dto.comment ?? rr[s.commentField],
+      },
+    });
+
+    await this.auditService.log(ctx, {
+      action: 'STATUS_CHANGE',
+      entityName: 'RepairRequest',
+      recordId: repairRequestId,
+      description:
+        `${s.label} ${dto.approved ? 'approved' : 'rejected'} repair request ${repairRequestId}.` +
+        (dto.comment ? ` Remarks: ${dto.comment}` : ''),
+      institutionId: rr.institutionId,
+      metadata: {
+        stage: dto.stage,
+        approved: dto.approved,
+        previousApproved: rr[s.boolField],
+        comment: dto.comment,
+      },
+    });
+
+    return {
+      repairRequestId,
+      stage: dto.stage,
+      approved: dto.approved,
+      updated,
+    };
+  }
+
   async approveStage(
     activeRole: JwtRoleClaim,
     workOrderId: string,
@@ -378,6 +477,7 @@ export class RepairService {
       {
         from: string;
         to: string;
+        boolField: 'msApproval' | 'rdhsApproval' | 'pdhsApproval';
         field: 'msApprovalComment' | 'rdhsApprovalComment' | 'pdhsApprovalComment';
         label: string;
       }
@@ -385,18 +485,21 @@ export class RepairService {
       MS: {
         from: 'MS_APPROVAL',
         to: 'RDHS_APPROVAL',
+        boolField: 'msApproval',
         field: 'msApprovalComment',
         label: 'Medical Superintendent',
       },
       RDHS: {
         from: 'RDHS_APPROVAL',
         to: 'PDHS_APPROVAL',
+        boolField: 'rdhsApproval',
         field: 'rdhsApprovalComment',
         label: 'RDHS',
       },
       PDHS: {
         from: 'PDHS_APPROVAL',
         to: 'VERIFIED_CLOSED',
+        boolField: 'pdhsApproval',
         field: 'pdhsApprovalComment',
         label: 'Provincial Director (PDHD)',
       },
@@ -417,11 +520,15 @@ export class RepairService {
       );
     }
 
+    const approved = dto.approved ?? true;
+    const nextStatus = approved ? t.to : t.from;
+
     const data: Record<string, unknown> = {
-      status: t.to,
+      status: nextStatus,
       statusDate: new Date(),
+      [t.boolField]: approved,
+      [t.field]: dto.comment ?? (wo as any)[t.field],
     };
-    data[t.field] = dto.comment ?? (wo as any)[t.field];
 
     const updated = await this.prisma.workOrder.update({
       where: { id: workOrderId },
@@ -433,21 +540,24 @@ export class RepairService {
       entityName: 'WorkOrder',
       recordId: workOrderId,
       description:
-        `${t.label} approved the repair stage for work order ${workOrderId} — ` +
-        (t.to === 'VERIFIED_CLOSED'
-          ? 'verified and closed automatically.'
-          : `now awaiting next approval (${t.to}).`) +
+        `${t.label} ${approved ? 'approved' : 'rejected'} the repair stage for work order ${workOrderId} — ` +
+        (!approved
+          ? `remains at ${t.from}.`
+          : t.to === 'VERIFIED_CLOSED'
+            ? 'verified and closed automatically.'
+            : `now awaiting next approval (${t.to}).`) +
         (dto.comment ? ` Remarks: ${dto.comment}` : ''),
       institutionId: wo.institutionId ?? undefined,
       metadata: {
         previousStatus: wo.status,
-        newStatus: t.to,
+        newStatus: nextStatus,
         stage: dto.stage,
+        approved,
         comment: dto.comment,
       },
     });
 
-    return { workOrderId, status: t.to, updated };
+    return { workOrderId, status: nextStatus, approved, updated };
   }
 
   // ── SUBMIT REPAIR REQUEST ──────────────────────────────────────────

@@ -17,15 +17,15 @@ shared passwords, or any backdoor. Three pillars, all audit-ready.
 
 ### Pre-deploy checklist
 
-- [ ] No seed accounts exist in production, or their passwords were changed:
-      `admin`, `super_admin`, `pdhs_director`, `rdhs_rat`, `rdhs_keg`,
-      `tech_nuwan`, `store_keeper`, `proc_sajith`, `bh_rat_user`, `dh_bal_user`
-      (seed default password is `pdhs@123`).
-- [ ] The 16 Base Hospital review accounts (seeded for demo sessions —
-      `<place>_admin` = `ADMIN_INSTITUTE`, `<place>_user` = `INSTITUTION_USER`
-      for Balangoda, Kahawatta, Kalawana, Eheliyagoda, Kolonna, Mawanalla,
-      Warakapola, Karawanella; all share `pdhs@123`, `mustChangePassword: false`)
-      are deactivated after the review if the system goes live.
+- [ ] The seed now ships **one active account**: `admin` (SUPER_ADMIN_PDHS,
+      password `pdhs@123`, `mustChangePassword: true`). Create your named
+      `SUPER_ADMIN_PDHS` account, then either change `admin`'s password or
+      deactivate it.
+- [ ] All other seed accounts (`super_admin`, `pdhs_director`, `rdhs_rat`,
+      `rdhs_keg`, `tech_nuwan`, `store_keeper`, `proc_sajith`, `bh_rat_user`,
+      `dh_bal_user` and the 16 Base Hospital review accounts
+      `<place>_admin`/`<place>_user`) are seeded with **`active: false`**.
+      Activate only the ones you actually need.
 - [ ] `NODE_ENV=production` on the server (keeps dev-only code out).
 - [ ] `JWT_SECRET` in `.env` is rotated away from the checked-in default.
 

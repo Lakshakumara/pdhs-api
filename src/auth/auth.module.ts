@@ -10,6 +10,7 @@ import { JwtAuthGuard, ActiveRoleGuard } from '../common/guards/auth.guard';
 import { PermissionGuard } from '../common/guards/permission.guard';
 import { PermissionService } from './permission.service';
 import { ScopeService } from './scope.service';
+import { MailService } from './mail.service';
 import { AuditModule } from '../modules/audit/audit.module';
 
 @Module({
@@ -42,6 +43,7 @@ import { AuditModule } from '../modules/audit/audit.module';
     PermissionGuard,
     PermissionService,
     ScopeService,
+    MailService,
   ],
   // Exported so feature modules can use guards + services via injection
   // without re-declaring them as providers.
@@ -52,6 +54,7 @@ import { AuditModule } from '../modules/audit/audit.module';
     PermissionGuard,
     PermissionService,
     ScopeService,
+    MailService,
   ],
 })
 export class AuthModule {}

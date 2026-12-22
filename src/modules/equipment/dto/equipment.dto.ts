@@ -166,6 +166,10 @@ export class CreateEquipmentDto {
 
   @IsOptional()
   @IsString()
+  type?: string | null;
+
+  @IsOptional()
+  @IsString()
   manufacturer?: string;
 
   @IsOptional()
@@ -254,6 +258,10 @@ export class UpdateEquipmentDto {
   @IsOptional()
   @IsString()
   category?: string;
+
+  @IsOptional()
+  @IsString()
+  type?: string | null;
 
   @IsOptional()
   @IsString()

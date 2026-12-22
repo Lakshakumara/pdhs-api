@@ -125,6 +125,29 @@ export const PERMISSIONS = {
     icon: 'pi-wrench',
     action: 'update',
   },
+  REPAIR_REQUEST_APPROVE_MS: {
+    group: 'Repairs',
+    label: 'MS Repair Request Approval',
+    description: 'Medical Superintendent approves the repair request',
+    icon: 'pi-check-circle',
+    action: 'approve',
+  },
+  REPAIR_REQUEST_APPROVE_RDHS: {
+    group: 'Repairs',
+    label: 'RDHS Repair Request Approval',
+    description:
+      'Regional Director of Health Services approves the repair request',
+    icon: 'pi-check-circle',
+    action: 'approve',
+  },
+  REPAIR_REQUEST_APPROVE_PDHS: {
+    group: 'Repairs',
+    label: 'PDHS Repair Request Approval',
+    description:
+      'Provincial Director of Health Services approves the repair request',
+    icon: 'pi-check-circle',
+    action: 'approve',
+  },
 
   // Work Orders - this is where you were missing 2
   WORK_ORDER_VIEW: {

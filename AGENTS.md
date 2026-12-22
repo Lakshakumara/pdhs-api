@@ -13,7 +13,7 @@ API base URL: `environment.apiUrl` → dev `http://localhost:3000/api`; prod bui
 
 ### Commands
 - Frontend: `npm start` (serve), `npm run build`, `npm test` (Vitest), `npx prettier --write .` (no ESLint/lint script).
-- Backend: `npm run start:dev`, `npm run build`, `npm run lint`, `npm test`, `npx prisma migrate deploy`, `npx prisma migrate dev --name x`, `npm run seed` (seed data source is `scripts/seed-data.ts`, but `npm run seed` needs `npx tsx`), `npm run gen:perms` (auto-runs on `prebuild`), `npm run sync:perms` (backfills role-default permissions to existing users).
+- Backend: `npm run start:dev`, `npm run build`, `npm run lint`, `npm test`, `npx prisma migrate deploy`, `npx prisma migrate dev --name x`, `npm run seed` (seeds districts/institutions/users/userRoles/userPermissions only — see "Fresh first-run" below), `npm run gen:perms` (auto-runs on `prebuild`), `npm run sync:perms` (backfills role-default permissions to existing users).
 
 ---
 
@@ -21,21 +21,25 @@ API base URL: `environment.apiUrl` → dev `http://localhost:3000/api`; prod bui
 
 ```
 src/
-├── main.ts                  # CORS, global ValidationPipe({transform, whitelist}), static client SPA fallback, port 3000
+├── main.ts                  # CORS (origins from env CORS_ORIGINS, comma-separated), global ValidationPipe({transform, whitelist}), static client SPA fallback, port 3000
 ├── app.module.ts            # plain registry; NO global guards/pipes
-├── auth/                    # auth.module, auth.controller (api/auth/*), permission.service.ts, scope.service.ts,
+├── auth/                    # auth.module, auth.controller (api/auth/*), auth.service.ts, mail.service.ts,
 │   ├── strategies/jwt.strategy.ts
 │   ├── permission.enum.ts           # DERIVED re-export of Permission from permission.registry.ts (never hand-edit)
+│   ├── crypto.util.ts               # generateOpaqueToken / hashToken (refresh + password-reset tokens)
+│   ├── auth.dto.ts                  # LoginDto, ForgotPasswordDto, ResetPasswordDto, …
 │   └── constants/                   # Single source of truth for authorization & permissions
 │       ├── permission.registry.ts   # Permission registry → gen:perms generates both FE files
 │       └── role-permissions.ts      # authorization policy: ROLE_PERMISSIONS, SCOPE_ROLES, ROLE_META, SCOPE_META
+├── types/mjml.d.ts                  # ambient types for mjml v5 (async default export)
 ├── common/
 │   ├── decorators/          # @RequirePermission(), @SkipPermission(), @ActiveRole(), @TransformDate()
 │   └── guards/              # auth.guard.ts (JwtAuthGuard, ActiveRoleGuard), permission.guard.ts (PermissionGuard)
 ├── modules/                 # audit, dashboard, equipment, institute, inventory, organization, repair, supplier, users
 ├── prisma/                  # prisma.module (@Global), prisma.service (PrismaPg adapter, schema 'pdhs'), prisma-query-builder.ts
 └── shared/                  # dto/base-query.dto.ts (BaseQueryDto), id/ (IdService, id-prefixes.constant.ts)
-prisma/schema.prisma         # all models; migrations in prisma/migrations/
+prisma/schema.prisma         # all models
+prisma/migrations/           # SINGLE baseline migration `20261222000000_baseline` (schema + enums + append-only audit triggers); old 7 migrations squashed into it
 ```
 
 ### Non-negotiable backend rules
@@ -73,6 +77,12 @@ prisma/schema.prisma         # all models; migrations in prisma/migrations/
 ### Auth flow (backend)
 `POST /api/auth/login` → `{ token, refreshToken, user }`. JWT payload = `{ sub, username, fullName, institutionId, roles[] }` — **permissions are NOT in the token**; `PermissionGuard` queries the `UserPermission` table per request (supports expiring grants). Role claims carry `sub`; `ActiveRoleGuard` puts it on `req.activeRole.sub`. Service-level double-check via `PermissionService.requireForUser(activeRole.sub, ...)` (table-based, fail-closed).
 
+### Password reset (self-service email)
+- `POST /api/auth/forgot-password` `{ email }` → always 200 (anti-enumeration). Creates a 1h `PasswordResetToken` (SHA-256-hashed at rest), invalidates prior unused tokens, emails a link via `MailService`.
+- `POST /api/auth/reset-password` `{ token, newPassword }` → 204. Consumes the token, sets `passwordHash`, clears `mustChangePassword`, revokes all refresh tokens.
+- **`MailService` (`src/auth/mail.service.ts`)**: Gmail SMTP (nodemailer) + **MJML** branded HTML template. Env: `SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `SMTP_FROM`, `APP_URL` (public FE origin for reset links). **If SMTP unset → console-only fallback** (local dev). Send failures are logged and never block the reset flow. mjml v5 default export is **async** — always `await mjml(source)`.
+- No email on the user row → console-only link (seed/dev accounts).
+
 ### Prisma models (all in `prisma/schema.prisma`)
 `District, Institution, User, UserRole, UserPermission, RefreshToken, PasswordResetToken, Supplier, InventoryItem, ServicePlan, EquipmentSpareParts, Equipment, EquipmentDisposal, Assignment, RepairRequest, WorkOrder, VendorRepair, InspectedSparePart, PartUsed, ProcurementPlan, PurchaseOrder, PurchaseOrderItem, Grn, AuditLog, IdSequence, SeedSnapshot`.
 Enums: `RoleType` (14 roles), `ScopeType` (PDHS|RDHS|INSTITUTE), `PartStatus`.
@@ -86,13 +96,16 @@ Note: there is **no `items` module/model** — items = `InventoryItem` in the `i
 src/app/
 ├── app.config.ts            # provideHttpClient(withInterceptors([userSessionInterceptor, errorInterceptor])), PrimeNG Aura theme
 ├── app.routes.ts            # ALL routes in this one file (2-level: shell + lazy children)
-├── auth/login/              # public, outside shell
+├── auth/                    # public pages: login, forgot-password, reset-password (outside shell)
+│   ├── login/               # LoginComponent — remember-me → localStorage vs sessionStorage
+│   ├── forgot-password/     # email request → generic success (anti-enumeration)
+│   └── reset-password/      # reads ?token=, new password + confirm → /login
 ├── core/
-│   ├── auth/                # auth.service.ts (token in localStorage 'auth_token'), permission.service.ts
+│   ├── auth/                # auth.service.ts (token key 'auth_token' in localStorage OR sessionStorage; remember flag 'auth_remember'), permission.service.ts
 │   ├── constants/permissions.ts    # AUTO-GENERATED — never hand-edit (run gen:perms in pdhs-api)
 │   ├── directives/          # permission-directive.ts (*appHasPermission), scope-directive.ts (*appHasScope)
 │   ├── guards/              # auth.guard.ts (functional, on shell), admin.guard.ts (institute only)
-│   ├── interceptors/        # user-session.interceptor.ts (Authorization Bearer only), error.interceptor.ts (→ toasts)
+│   ├── interceptors/        # user-session.interceptor.ts (Bearer + x-role headers), error.interceptor.ts (→ toasts; SKIPS /auth/login|forgot-password|reset-password so auth forms show only inline errors)
 │   ├── models/biomed.interface.ts  # ALL domain models (Supplier, InventoryItem, PagedResult<T>, ...)
 │   └── services/            # query.service.ts (READS), upsert.service.ts (WRITES), notification.service.ts,
 │                            # user-facade.service.ts (session signals), biomed-state.service.ts (LEGACY — avoid)
@@ -121,12 +134,12 @@ src/app/
 - DTO: `QuerySupplierDto extends BaseQueryDto` (+ `name`, `rating`); `Create/UpdateSupplierDto` with phone regex `/^[+]?[\d\s-]{7,20}$/`, email validation, `rating 1–5`, `supplyItem: Array<{id, name}>`.
 
 **Known gaps to fix:**
-1. ✅ Migration `20261113044000_supplier_contact_soft_delete` adds `contactPhone`, `contactEmail`, `whatsApp`, `isDeleted` — created via shadow-DB diff and `migrate resolve --applied` (columns pre-existed in live DB); `migrate status` clean.
+1. ✅ Supplier soft-delete columns (`contactPhone`, `contactEmail`, `whatsApp`, `isDeleted`) now live in the squashed baseline migration `20261222000000_baseline`; `migrate status` clean.
 2. `SupplierService.findSupplier` accepts `activeRole` but does **no scoping** and does not use `PrismaQueryBuilder` (unlike repair/inventory) — inconsistent pagination/search implementation.
 3. Supplier is not audited (no `AuditModule` / `auditService.log` on writes) unlike repair.
 4. ✅ `role-permissions.ts` `ADMIN_PDHS` triplicated `SUPPLIER_*` blocks deduped to one block (with `SUPPLIER_DELETE`).
-5. ✅ Seed re-run: `SUPPLIER_*` rows now exist (VIEW/CREATE/UPDATE ×7 users; DELETE × admin, proc_sajith, super_admin); no duplicate user+permission rows.
-6. `npm run seed` fails as-is (`tsx` not in node_modules / not a dependency) — use `npx tsx prisma/seed.ts`.
+5. ✅ Seed re-run: `SUPPLIER_*` rows exist for the roles that need them; no duplicate user+permission rows.
+6. ✅ `npm run seed` works — `tsx` is now a devDependency (and `prisma.config.ts` seeds via `npx tsx prisma/seed.ts`).
 
 ### Frontend — `src/app/features/supplier/`
 - `supplier.component.ts` + `supplier.component.html` (no `.css`, Tailwind-only). Route: `path: 'supplier'` in `app.routes.ts`.
@@ -145,11 +158,33 @@ src/app/
 ---
 
 ## Known gotchas (both repos)
-- **Backend**: `npm run lint` runs ESLint **with `--fix`** (rewrites files) and reports ~300 pre-existing errors across the codebase — not a clean gate. `src/old-controller` is a single fully-commented-out legacy file, not a folder. `delete-deploy.controller.ts` (`api/developer`, unguarded) is a dev leftover in `UsersModule`. `npm run seed:data` is broken (points at missing `prisma/seed-data.ts`; real data is `scripts/seed-data.ts`). No meaningful tests (only stock `test/app.e2e-spec.ts`).
+- **Backend**: `npm run lint` runs ESLint **with `--fix`** (rewrites files) and reports ~300 pre-existing errors across the codebase — not a clean gate. `src/old-controller` is a single fully-commented-out legacy file, not a folder. `delete-deploy.controller.ts` (`api/developer`, unguarded) is a dev leftover in `UsersModule`. No meaningful tests (only stock `test/app.e2e-spec.ts`).
 - **Frontend**: `institute` route is registered twice in `app.routes.ts` (dead `loadChildren` copy). `biomed-state.service.ts` is deprecated. `README.md` is the stock Angular CLI one. No ESLint.
 - Permission changes: edit `src/auth/constants/permission.registry.ts` + `src/auth/constants/role-permissions.ts` → `npm run build` (auto `gen:perms`) → `npm run sync:perms` for existing users. FE enum + types update automatically. Never hand-edit `permission.enum.ts` or the two generated FE files.
-- DB: PostgreSQL, database `biomedical`, schema `pdhs`, user `biomedical_user`; `.env` at backend repo root (`DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `PORT`).
+- DB: PostgreSQL, database `biomedical`, schema `pdhs`, user `biomedical_user`; `.env` at backend repo root (`DATABASE_URL`, `JWT_SECRET`, `JWT_EXPIRES_IN`, `PORT`, `CORS_ORIGINS` (comma-separated origins for `main.ts`), optional `SMTP_*` + `APP_URL` for password-reset email). Template: `.env.example`.
+- Password-reset email: leave SMTP vars commented/empty for console-only dev links; Gmail needs 2FA + App Password (`myaccount.google.com/apppasswords`).
+
+## Fresh first-run (new server / Tailscale)
+
+`prisma/migrations/20261222000000_baseline` is the **only** migration: full schema + enums + append-only `pdhs.audit_logs` triggers (the old 7 migrations were squashed into it). Future schema changes get *new* migrations on top of it — never recreate the old folders. The baseline also does `CREATE SCHEMA IF NOT EXISTS "pdhs"`.
+
+`npm run seed` (idempotent upserts, source `scripts/seed-data.ts`) inserts **only**:
+- 2 districts (Rathnapura, Kegalle) + 16 institutions (all `active: true`)
+- 26 users — **only `admin` is `active: true`** (SUPER_ADMIN_PDHS, `pdhs@123`, `mustChangePassword: true`); every other account ships `active: false`
+- `userRoles` + `userPermissions` for all 26 (role defaults from `ROLE_PERMISSIONS`)
+- **No business data**: suppliers / inventory / equipment / repairs / work orders / POs / audit logs stay empty
+
+Steps on an empty server:
+1. PostgreSQL: create DB `biomedical` + role `biomedical_user`.
+2. `cp .env.example .env` → fill `DATABASE_URL`, `JWT_SECRET`, `CORS_ORIGINS` (add the Tailscale origin, e.g. `http://<tailnet-host>:3000`), `APP_URL` = same origin.
+3. Backend: `npm install` → `npx prisma generate` → `npm run build`.
+4. Frontend: `npm install` → `npm run build` → copy `dist/pdhs/browser/*` → `pdhs-api/client/` (or just run `pdhs.ps1`, which does all of this).
+5. `npx prisma migrate deploy`
+6. `npm run seed`
+7. `pm2 start dist/src/main.js --name nestjs-api` → open `http://<tailnet-host>:3000`, log in `admin` / `pdhs@123` (forced password change).
+
+Note: `prisma migrate reset` (dev-only, destructive) applies the baseline but does **not** run the seed — always follow it with `npm run seed`.
 
 ## Verification checklist after changes
-- Backend: `npm run lint` && `npm run build` (and `npx prisma migrate dev` if schema changed).
+- Backend: `npm run lint` && `npm run build` && `npx prisma migrate status` (and `npx prisma migrate dev` if schema changed; `npm run seed` after a reset).
 - Frontend: `npx prettier --write .` && `npm run build` (strictTemplates catches template errors); `npm test` (Vitest, minimal coverage exists).

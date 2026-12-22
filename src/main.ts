@@ -10,15 +10,17 @@ import type { NextFunction, Request, Response } from 'express';
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+  // Origins come from CORS_ORIGINS (comma-separated) so a Tailscale/LAN
+  // deployment only needs a .env change. Defaults keep local dev working.
+  const corsOrigins = (
+    process.env.CORS_ORIGINS ?? 'http://localhost:4200,http://localhost:3000'
+  )
+    .split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean);
+
   app.enableCors({
-    origin: [
-      'http://localhost:4200',
-      'http://localhost:3000',
-      'http://10.20.16.57:4200',
-      'http://10.20.16.57:3000',
-      'http://192.168.0.101:4200',
-      'http://192.168.0.101:3000',
-    ],
+    origin: corsOrigins,
     credentials: true,
   });
   app.useGlobalPipes(

@@ -21,6 +21,7 @@ import type { Request } from 'express';
 import { buildAuditContext } from '../../common/utils/audit-context.util';
 import { RepairService } from './repair.service';
 import {
+  ApproveRepairRequestDto,
   ApproveStageDto,
   QueryEquipmentRepairHistoryDto,
   QueryWorkOrderDto,
@@ -64,6 +65,30 @@ export class RepairController {
     @Query() query: any,
   ) {
     return this.service.findRepairRequest(activeRole, query);
+  }
+
+  // ── PUT /api/repair-requests/:id/approve ───────────────────────────
+  // Three-level repair request approval chain: MS → RDHS → PDHS.
+  @Put('repair-requests/:id/approve')
+  @RequirePermission((req) => {
+    const stage = req.body?.stage;
+    if (stage === 'MS') return Permission.REPAIR_REQUEST_APPROVE_MS;
+    if (stage === 'RDHS') return Permission.REPAIR_REQUEST_APPROVE_RDHS;
+    return Permission.REPAIR_REQUEST_APPROVE_PDHS; // unknown stage → strictest gate
+  })
+  async approveRepairRequest(
+    @ActiveRole() activeRole: JwtRoleClaim,
+    @Param('id') repairRequestId: string,
+    @Body() dto: ApproveRepairRequestDto,
+    @Req() req: Request,
+  ) {
+    const ctx = buildAuditContext(req as any);
+    return this.service.approveRepairRequest(
+      activeRole,
+      repairRequestId,
+      dto,
+      ctx,
+    );
   }
 
   // ── GET /api/repair-history ────────────────────────────────────────
