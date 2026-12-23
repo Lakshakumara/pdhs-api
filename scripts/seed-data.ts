@@ -500,8 +500,10 @@ export const seedData = {
     // usr_super_admin → SUPER_ADMIN_PDHS (all permissions, no granter)
     ...seedPermissions('usr_super_admin', RoleType.SUPER_ADMIN_PDHS, null),
 
-    // usr_admin → ADMIN_PDHS
-    ...seedPermissions('usr_admin', RoleType.ADMIN_PDHS, 'usr_super_admin'),
+    // usr_admin → SUPER_ADMIN_PDHS (ur_002 already assigns this role; the
+    // permission set must match it, otherwise UI gates like AUTH_IMPERSONATE
+    // ("View As") stay hidden for the only active account)
+    ...seedPermissions('usr_admin', RoleType.SUPER_ADMIN_PDHS, 'usr_super_admin'),
 
     // usr_viewer → VIEWER_PDHS
     ...seedPermissions('usr_viewer', RoleType.VIEWER_PDHS, 'usr_super_admin'),
