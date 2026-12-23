@@ -10,6 +10,7 @@ import {
   Req,
   UseGuards,
 } from '@nestjs/common';
+import type { Request } from 'express';
 import { Permission } from '../../auth/permission.enum';
 import { ActiveRole } from '../../common/decorators/active-role.decorator';
 import { RequirePermission } from '../../common/decorators/require-permission.decorator';
@@ -56,14 +57,30 @@ export class InstituteController {
 
   @Post()
   @RequirePermission(Permission.INSTITUTE_CREATE)
-  createInstitution(@Body() dto: CreateInstituteDto, @Req() req: any) {
-    return this.service.createInstitution(dto, buildAuditContext(req));
+  createInstitution(
+    @Body() dto: CreateInstituteDto,
+    @ActiveRole() activeRole: JwtRoleClaim,
+    @Req() req: Request,
+  ) {
+    return this.service.createInstitution(
+      activeRole,
+      dto,
+      buildAuditContext(req),
+    );
   }
 
   @Post('add')
   @RequirePermission(Permission.INSTITUTE_CREATE)
-  createInstitutionAlias(@Body() dto: CreateInstituteDto, @Req() req: any) {
-    return this.service.createInstitution(dto, buildAuditContext(req));
+  createInstitutionAlias(
+    @Body() dto: CreateInstituteDto,
+    @ActiveRole() activeRole: JwtRoleClaim,
+    @Req() req: Request,
+  ) {
+    return this.service.createInstitution(
+      activeRole,
+      dto,
+      buildAuditContext(req),
+    );
   }
 
   @Put(':id')
@@ -71,9 +88,15 @@ export class InstituteController {
   updateInstitution(
     @Param('id') id: string,
     @Body() dto: UpdateInstituteDto,
-    @Req() req: any,
+    @ActiveRole() activeRole: JwtRoleClaim,
+    @Req() req: Request,
   ) {
-    return this.service.updateInstitution(id, dto, buildAuditContext(req));
+    return this.service.updateInstitution(
+      activeRole,
+      id,
+      dto,
+      buildAuditContext(req),
+    );
   }
 
   @Put(':id/edit')
@@ -81,15 +104,29 @@ export class InstituteController {
   updateInstitutionAlias(
     @Param('id') id: string,
     @Body() dto: UpdateInstituteDto,
-    @Req() req: any,
+    @ActiveRole() activeRole: JwtRoleClaim,
+    @Req() req: Request,
   ) {
-    return this.service.updateInstitution(id, dto, buildAuditContext(req));
+    return this.service.updateInstitution(
+      activeRole,
+      id,
+      dto,
+      buildAuditContext(req),
+    );
   }
 
   @Delete(':id')
   @RequirePermission(Permission.INSTITUTE_DELETE)
-  deleteInstitution(@Param('id') id: string, @Req() req: any) {
-    return this.service.deleteInstitution(id, buildAuditContext(req));
+  deleteInstitution(
+    @Param('id') id: string,
+    @ActiveRole() activeRole: JwtRoleClaim,
+    @Req() req: Request,
+  ) {
+    return this.service.deleteInstitution(
+      activeRole,
+      id,
+      buildAuditContext(req),
+    );
   }
 }
 

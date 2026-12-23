@@ -1,4 +1,8 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ScopeService } from '../../auth/scope.service';
 import { IdService, ID_PREFIXES } from '../../shared/id/id.service';
@@ -76,7 +80,9 @@ export class InstituteService {
     };
   }
 
-  async getInstitutionById(id: string, _activeRole?: JwtRoleClaim) {
+  async getInstitutionById(id: string, activeRole?: JwtRoleClaim) {
+    if (activeRole) await this.assertInScope(id, activeRole);
+
     const institution = await this.prisma.institution.findUnique({
       where: { id },
       include: { district: true },
@@ -89,7 +95,43 @@ export class InstituteService {
     return institution;
   }
 
-  async createInstitution(dto: CreateInstituteDto, ctx?: AuditContext) {
+  /** the target must be visible inside the caller's scope (PDHS=all, RDHS=district, INSTITUTE=own) */
+  private async assertInScope(id: string, activeRole: JwtRoleClaim) {
+    const scopeWhere: Record<string, string> =
+      this.scopeService.instituteWhere(activeRole);
+    const count = await this.prisma.institution.count({
+      where: { ...scopeWhere, id },
+    });
+    if (!count) {
+      throw new ForbiddenException('Institution is outside your scope');
+    }
+  }
+
+  async createInstitution(
+    activeRole: JwtRoleClaim,
+    dto: CreateInstituteDto,
+    ctx?: AuditContext,
+  ) {
+    const scopeWhere: Record<string, string> =
+      this.scopeService.instituteWhere(activeRole);
+
+    // Institute-scope users may view/update their own record, never create
+    if (scopeWhere.id) {
+      throw new ForbiddenException(
+        'Institute scope cannot create institutions',
+      );
+    }
+    // RDHS-scope users may only create inside their own district
+    if (
+      scopeWhere.districtId &&
+      dto.districtId &&
+      dto.districtId !== scopeWhere.districtId
+    ) {
+      throw new ForbiddenException(
+        'Can only create institutions in your own district',
+      );
+    }
+
     const id = await this.idService.generate(ID_PREFIXES.INSTITUTION);
 
     const institution = await this.prisma.institution.create({
@@ -97,7 +139,7 @@ export class InstituteService {
         id,
         name: dto.name.trim(),
         type: dto.type.trim(),
-        districtId: dto.districtId || null,
+        districtId: (scopeWhere.districtId ?? dto.districtId) || null,
         email: dto.email || null,
         tp: dto.tp || null,
         active: dto.active ?? true,
@@ -125,6 +167,7 @@ export class InstituteService {
   }
 
   async updateInstitution(
+    activeRole: JwtRoleClaim,
     id: string,
     dto: UpdateInstituteDto,
     ctx?: AuditContext,
@@ -137,10 +180,17 @@ export class InstituteService {
       throw new NotFoundException(`Institution with ID "${id}" not found`);
     }
 
+    await this.assertInScope(id, activeRole);
+
     const data: any = {};
     if (dto.name !== undefined) data.name = dto.name.trim();
     if (dto.type !== undefined) data.type = dto.type.trim();
-    if (dto.districtId !== undefined) data.districtId = dto.districtId || null;
+    // an institute can never move itself to another district (own scope fixes it)
+    const ownScope: Record<string, string> =
+      this.scopeService.instituteWhere(activeRole);
+    if (dto.districtId !== undefined && !ownScope.id) {
+      data.districtId = dto.districtId || null;
+    }
     if (dto.email !== undefined) data.email = dto.email || null;
     if (dto.tp !== undefined) data.tp = dto.tp || null;
     if (dto.active !== undefined) data.active = dto.active;
@@ -178,7 +228,19 @@ export class InstituteService {
     return updated;
   }
 
-  async deleteInstitution(id: string, ctx?: AuditContext) {
+  async deleteInstitution(
+    activeRole: JwtRoleClaim,
+    id: string,
+    ctx?: AuditContext,
+  ) {
+    const scopeWhere: Record<string, string> =
+      this.scopeService.instituteWhere(activeRole);
+    if (scopeWhere.id) {
+      throw new ForbiddenException(
+        'Institute scope cannot delete institutions',
+      );
+    }
+
     const inst = await this.prisma.institution.findUnique({
       where: { id },
       include: {
@@ -196,6 +258,8 @@ export class InstituteService {
     if (!inst) {
       throw new NotFoundException(`Institution with ID "${id}" not found`);
     }
+
+    await this.assertInScope(id, activeRole);
 
     const hasRelations =
       inst._count.equipment > 0 ||

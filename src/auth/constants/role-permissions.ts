@@ -209,9 +209,7 @@ export const ROLE_PERMISSIONS: Record<RoleType, Permission[]> = {
 
   SUPER_ADMIN_INSTITUTE: [
     Permission.INSTITUTE_VIEW,
-    Permission.INSTITUTE_CREATE,
     Permission.INSTITUTE_UPDATE,
-    Permission.INSTITUTE_DELETE,
     Permission.STATION_VIEW,
     Permission.STATION_CREATE,
     Permission.STATION_UPDATE,
@@ -248,11 +246,11 @@ export const ROLE_PERMISSIONS: Record<RoleType, Permission[]> = {
 
   ADMIN_INSTITUTE: [
     Permission.INSTITUTE_VIEW,
-    Permission.INSTITUTE_CREATE,
     Permission.INSTITUTE_UPDATE,
     Permission.STATION_VIEW,
     Permission.STATION_CREATE,
     Permission.STATION_UPDATE,
+    Permission.STATION_DELETE,
 
     Permission.INVENTORY_VIEW,
     Permission.INVENTORY_UPDATE,
@@ -293,7 +291,9 @@ export const ROLE_PERMISSIONS: Record<RoleType, Permission[]> = {
 
   INSTITUTION_USER: [
     Permission.INSTITUTE_VIEW,
+    Permission.INSTITUTE_UPDATE,
     Permission.STATION_VIEW,
+    Permission.STATION_UPDATE,
 
     Permission.INVENTORY_VIEW,
 
