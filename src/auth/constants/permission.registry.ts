@@ -29,6 +29,36 @@ export const PERMISSIONS = {
     action: 'delete',
   },
 
+  // Institution stations (sub-locations: Ward 1, OPD, Theater, …)
+  STATION_VIEW: {
+    group: 'Institutions',
+    label: 'View Stations',
+    description: 'Can view the stations of an institution',
+    icon: 'pi-map-marker',
+    action: 'view',
+  },
+  STATION_CREATE: {
+    group: 'Institutions',
+    label: 'Create Station',
+    description: 'Can add a station to an institution',
+    icon: 'pi-map-marker',
+    action: 'create',
+  },
+  STATION_UPDATE: {
+    group: 'Institutions',
+    label: 'Update Station',
+    description: 'Can rename / activate / deactivate a station',
+    icon: 'pi-map-marker',
+    action: 'update',
+  },
+  STATION_DELETE: {
+    group: 'Institutions',
+    label: 'Delete Station',
+    description: 'Can delete / deactivate a station',
+    icon: 'pi-map-marker',
+    action: 'delete',
+  },
+
   // Inventory
   INVENTORY_VIEW: {
     group: 'Inventory',
@@ -101,6 +131,14 @@ export const PERMISSIONS = {
     description: 'Delete equipment record',
     icon: 'pi-box',
     action: 'delete',
+  },
+  EQUIPMENT_SET_STATION: {
+    group: 'Equipment',
+    label: 'Set Equipment Station',
+    description:
+      'Set / change / clear the station (Ward, OPD, …) where equipment is installed',
+    icon: 'pi-map-marker',
+    action: 'update',
   },
 
   // Repairs

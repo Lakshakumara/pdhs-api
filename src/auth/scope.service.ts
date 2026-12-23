@@ -4,7 +4,7 @@ import { JwtRoleClaim } from './jwt-payload.interface';
 
 @Injectable()
 export class ScopeService {
-  private requireScopeId(activeRole: JwtRoleClaim): string {
+  requireScopeId(activeRole: JwtRoleClaim): string {
     if (!activeRole.scopeId) {
       throw new ForbiddenException(
         `Missing scope identifier for ${activeRole.scopeType} scope`,
@@ -39,7 +39,9 @@ export class ScopeService {
         };
 
       default:
-        throw new ForbiddenException(`Invalid scope type: ${(activeRole as any).scopeType}`);
+        throw new ForbiddenException(
+          `Invalid scope type: ${(activeRole as any).scopeType}`,
+        );
     }
   }
 
@@ -71,7 +73,9 @@ export class ScopeService {
         };
 
       default:
-        throw new ForbiddenException(`Invalid scope type: ${(activeRole as any).scopeType}`);
+        throw new ForbiddenException(
+          `Invalid scope type: ${(activeRole as any).scopeType}`,
+        );
     }
   }
 
@@ -103,7 +107,9 @@ export class ScopeService {
         };
 
       default:
-        throw new ForbiddenException(`Invalid scope type: ${(activeRole as any).scopeType}`);
+        throw new ForbiddenException(
+          `Invalid scope type: ${(activeRole as any).scopeType}`,
+        );
     }
   }
 
@@ -135,7 +141,9 @@ export class ScopeService {
         };
 
       default:
-        throw new ForbiddenException(`Invalid scope type: ${(activeRole as any).scopeType}`);
+        throw new ForbiddenException(
+          `Invalid scope type: ${(activeRole as any).scopeType}`,
+        );
     }
   }
 }

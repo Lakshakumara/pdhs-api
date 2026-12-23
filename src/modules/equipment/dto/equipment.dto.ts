@@ -6,7 +6,7 @@ import {
   IsArray,
   ValidateNested,
 } from 'class-validator';
-import { Type } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import { TransformDate } from '../../../common/decorators/transform-date.decorator';
 import { BaseQueryDto } from '../../../shared/dto/base-query.dto';
 
@@ -226,6 +226,16 @@ export class CreateEquipmentDto {
   @IsString()
   assignedInstitutionId?: string;
 
+  /** Sub-location (Ward 1, OPD, …) — required when status = 'Assigned'. */
+  @IsOptional()
+  @Transform(({ value }): string | undefined =>
+    typeof value === 'string' && value.trim() === ''
+      ? undefined
+      : (value as string | undefined),
+  )
+  @IsString()
+  stationId?: string | null;
+
   @IsOptional()
   @ValidateNested()
   @Type(() => CreateServicePlanDto)
@@ -238,6 +248,14 @@ export class CreateEquipmentDto {
   spareParts?: CreateEquipmentSparePartDto[];
 }
 
+/** PUT /api/equipment/:id/station — set / change / clear the station. */
+export class SetEquipmentStationDto {
+  /** null clears the station. */
+  @IsOptional()
+  @IsString()
+  stationId?: string | null;
+}
+
 export class UpdateEquipmentDto {
   @IsOptional()
   @IsString()
@@ -246,7 +264,7 @@ export class UpdateEquipmentDto {
   @IsOptional()
   @IsString()
   invoiceNumber?: string;
-  
+
   @IsOptional()
   @IsString()
   name?: string;
@@ -345,6 +363,9 @@ export class QueryEquipmentDto extends BaseQueryDto {
 
   @IsOptional()
   assignedInstitutionId?: string;
+
+  @IsOptional()
+  stationId?: string;
 
   @IsOptional()
   @IsString()

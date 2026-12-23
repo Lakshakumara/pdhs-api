@@ -1,4 +1,9 @@
-import { Injectable, NotFoundException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ForbiddenException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { PrismaService } from '../../prisma/prisma.service';
 import { ScopeService } from '../../auth/scope.service';
 import { PrismaQueryBuilder } from '../../prisma/prisma-query-builder';
@@ -30,7 +35,13 @@ export class EquipmentService {
       query,
       scopeWhere,
       ['name', 'serialNumber', 'modelNumber', 'type'],
-      ['category', 'status', 'assignedInstitutionId', 'supplierId'],
+      [
+        'category',
+        'status',
+        'assignedInstitutionId',
+        'supplierId',
+        'stationId',
+      ],
     );
 
     const [items, total] = await Promise.all([
@@ -40,6 +51,7 @@ export class EquipmentService {
         take,
         include: {
           assignedInstitution: true,
+          station: { select: { id: true, name: true } },
           spareParts: true,
           servicePlan: true,
           supplier: {
@@ -104,8 +116,16 @@ export class EquipmentService {
       servicePlan,
       assignedInstitutionId,
       supplierId,
+      stationId,
       ...equipmentData
     } = data;
+
+    await this.validateStation(stationId, assignedInstitutionId);
+    if (equipmentData.status === 'Assigned' && !stationId) {
+      throw new BadRequestException(
+        'Station is required for equipment assigned to an institution',
+      );
+    }
 
     let resolvedSupplierName = equipmentData.supplierName;
     if (supplierId && !resolvedSupplierName) {
@@ -129,14 +149,14 @@ export class EquipmentService {
         assignedInstitution: assignedInstitutionId
           ? { connect: { id: assignedInstitutionId } }
           : undefined,
-        supplier: supplierId
-          ? { connect: { id: supplierId } }
-          : undefined,
+        station: stationId ? { connect: { id: stationId } } : undefined,
+        supplier: supplierId ? { connect: { id: supplierId } } : undefined,
         spareParts: spareParts?.length ? { create: spareParts } : undefined,
         servicePlan: servicePlan ? { create: servicePlan } : undefined,
       },
       include: {
         assignedInstitution: true,
+        station: true,
         supplier: true,
         spareParts: true,
         servicePlan: true,
@@ -150,10 +170,33 @@ export class EquipmentService {
         recordId: equipment.id,
         description: `Created equipment "${equipment.name}" (${equipment.serialNumber ?? 'no serial'})`,
         institutionId: equipment.assignedInstitutionId ?? undefined,
+        metadata: stationId ? { stationId } : undefined,
       });
     }
 
     return equipment;
+  }
+
+  /** station must exist and belong to the equipment's institution */
+  private async validateStation(
+    stationId?: string | null,
+    institutionId?: string | null,
+  ) {
+    if (!stationId) return;
+    if (!institutionId) {
+      throw new BadRequestException(
+        'Select the institution before choosing a station',
+      );
+    }
+    const station = await this.prisma.station.findUnique({
+      where: { id: stationId },
+    });
+    if (!station) throw new NotFoundException('Station not found');
+    if (station.institutionId !== institutionId) {
+      throw new BadRequestException(
+        'Station belongs to a different institution',
+      );
+    }
   }
 
   // ── UPDATE ────────────────────────────────────────────────────────
@@ -170,6 +213,17 @@ export class EquipmentService {
       supplierId,
       ...equipmentData
     } = data;
+
+    // moving the equipment to another institution invalidates its station
+    let clearStation = false;
+    if (assignedInstitutionId !== undefined) {
+      const current = await this.prisma.equipment.findUnique({
+        where: { id },
+        select: { assignedInstitutionId: true },
+      });
+      if (!current) throw new NotFoundException('Equipment not found');
+      clearStation = current.assignedInstitutionId !== assignedInstitutionId;
+    }
 
     let resolvedSupplierName = equipmentData.supplierName;
     if (supplierId && !resolvedSupplierName) {
@@ -190,6 +244,7 @@ export class EquipmentService {
       data: {
         ...equipmentData,
         ...(normalizedType !== undefined ? { type: normalizedType } : {}),
+        ...(clearStation ? { station: { disconnect: true } } : {}),
         ...(resolvedSupplierName !== undefined
           ? { supplierName: resolvedSupplierName }
           : {}),
@@ -214,6 +269,7 @@ export class EquipmentService {
       },
       include: {
         assignedInstitution: true,
+        station: true,
         supplier: true,
         spareParts: true,
         servicePlan: true,
@@ -240,6 +296,7 @@ export class EquipmentService {
     toInstitutionId: string,
     toEntity: 'RDHS' | 'Institution',
     quantity: number,
+    stationId: string,
     ctx?: AuditContext,
   ) {
     const equipment = await this.prisma.equipment.findUnique({
@@ -252,6 +309,21 @@ export class EquipmentService {
       where: { id: toInstitutionId },
     });
     if (!institution) throw new NotFoundException('Institution not found');
+
+    if (!stationId) {
+      throw new BadRequestException(
+        'Station is required when assigning equipment to an institution',
+      );
+    }
+    const station = await this.prisma.station.findUnique({
+      where: { id: stationId },
+    });
+    if (!station) throw new NotFoundException('Station not found');
+    if (station.institutionId !== toInstitutionId) {
+      throw new BadRequestException(
+        'Station belongs to a different institution',
+      );
+    }
 
     const fromEntity = equipment.status === 'PDHS Store' ? 'PDHS' : 'RDHS';
     const assignmentId = await this.idService.generate(ID_PREFIXES.ASSIGNMENT);
@@ -274,6 +346,7 @@ export class EquipmentService {
       data: {
         status: 'Assigned',
         assignedInstitutionId: toInstitutionId,
+        stationId,
       },
     });
 
@@ -282,7 +355,7 @@ export class EquipmentService {
         action: 'ASSIGN',
         entityName: 'Equipment',
         recordId: equipmentId,
-        description: `Assigned ${quantity} × "${equipment.name}" to ${toEntity} (${institution.name})`,
+        description: `Assigned ${quantity} × "${equipment.name}" to ${toEntity} (${institution.name}) — station ${station.name}`,
         institutionId: toInstitutionId,
         metadata: {
           fromEntity,
@@ -290,10 +363,73 @@ export class EquipmentService {
           toEntityId: toInstitutionId,
           quantity,
           assignmentId,
+          stationId,
+          stationName: station.name,
         },
       });
     }
 
     return assignment;
+  }
+
+  // ── SET STATION (Ward 1, OPD, …) ─────────────────────────────────
+  async setEquipmentStation(
+    activeRole: JwtRoleClaim,
+    equipmentId: string,
+    stationId: string | null,
+    ctx?: AuditContext,
+  ) {
+    const equipment = await this.prisma.equipment.findUnique({
+      where: { id: equipmentId },
+    });
+    if (!equipment) throw new NotFoundException('Equipment not found');
+
+    // only equipment inside the caller's scope may be re-stationed
+    const scopeWhere = this.scopeService.equipmentWhere(activeRole);
+    const inScope = await this.prisma.equipment.count({
+      where: { id: equipmentId, ...scopeWhere },
+    });
+    if (!inScope) {
+      throw new ForbiddenException('Equipment is out of your scope');
+    }
+
+    if (stationId) {
+      if (!equipment.assignedInstitutionId) {
+        throw new BadRequestException(
+          'Equipment is not assigned to an institution yet',
+        );
+      }
+      await this.validateStation(stationId, equipment.assignedInstitutionId);
+    }
+
+    const updated = await this.prisma.equipment.update({
+      where: { id: equipmentId },
+      data: { stationId: stationId ?? null },
+      include: {
+        assignedInstitution: true,
+        station: true,
+        supplier: true,
+        spareParts: true,
+        servicePlan: true,
+      },
+    });
+
+    if (ctx) {
+      await this.auditService.log(ctx, {
+        action: 'UPDATE',
+        entityName: 'Equipment',
+        recordId: equipmentId,
+        description: stationId
+          ? `Set station on "${equipment.name}"`
+          : `Cleared station on "${equipment.name}"`,
+        institutionId: equipment.assignedInstitutionId ?? undefined,
+        metadata: {
+          previousStationId: equipment.stationId,
+          stationId: stationId ?? null,
+        },
+      });
+    }
+
+    return updated;
   }
 }

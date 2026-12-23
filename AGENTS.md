@@ -84,7 +84,7 @@ prisma/migrations/           # SINGLE baseline migration `20261222000000_baselin
 - No email on the user row → console-only link (seed/dev accounts).
 
 ### Prisma models (all in `prisma/schema.prisma`)
-`District, Institution, User, UserRole, UserPermission, RefreshToken, PasswordResetToken, Supplier, InventoryItem, ServicePlan, EquipmentSpareParts, Equipment, EquipmentDisposal, Assignment, RepairRequest, WorkOrder, VendorRepair, InspectedSparePart, PartUsed, ProcurementPlan, PurchaseOrder, PurchaseOrderItem, Grn, AuditLog, IdSequence, SeedSnapshot`.
+`District, Institution, Station, User, UserRole, UserPermission, RefreshToken, PasswordResetToken, Supplier, InventoryItem, ServicePlan, EquipmentSpareParts, Equipment, EquipmentDisposal, Assignment, RepairRequest, WorkOrder, VendorRepair, InspectedSparePart, PartUsed, ProcurementPlan, PurchaseOrder, PurchaseOrderItem, Grn, AuditLog, IdSequence, SeedSnapshot`.
 Enums: `RoleType` (14 roles), `ScopeType` (PDHS|RDHS|INSTITUTE), `PartStatus`.
 Note: there is **no `items` module/model** — items = `InventoryItem` in the `inventory` module.
 
@@ -154,6 +154,15 @@ src/app/
 4. `procurement.component.ts` still reads `suppliers$` from legacy `BiomedStateService` (hardcoded dead URL `http://10.20.16.5:3000/...`) → always empty; should move to `queryService.getSuppliers()`.
 5. FE form validation must stay in sync with `CreateSupplierDto` (phone regex, email, rating 1–5, name minLength 3).
 6. Role headers (`x-role`, `x-scope-type`, `x-scope-id`) are documented by `ActiveRoleGuard` but the FE interceptor currently sends **only** `Authorization` — if `ActiveRoleGuard` rejects requests, add these headers to `user-session.interceptor.ts` (or rely on its default `roles[0]` fallback).
+
+---
+
+## Institute Stations (sub-locations: Ward 1, OPD, Theater, …)
+
+- **Schema**: `Station` (id `STA-…` via `IdService`, `name`, `active`, `institutionId` → Institution Cascade, `@@unique([institutionId, name])`); `Equipment.stationId String?` → `station Station? @relation(onDelete: SetNull)` + `@@index`. Migration `20261222075618_add_institute_stations` (on top of the baseline — never touch the baseline folder).
+- **Permissions** (registry + `ROLE_PERMISSIONS` defaults, then `npm run build` → `gen:perms` → `npm run sync:perms`): `STATION_VIEW/CREATE/UPDATE/DELETE` (group Institutions, `pi-map-marker`) and `EQUIPMENT_SET_STATION` (group Equipment). Route guards: stations → `STATION_*`; `PUT /api/equipment/:id/station` → `EQUIPMENT_SET_STATION`.
+- **Backend**: `src/modules/institute/station.{controller,service}.ts` + `dto/station.dto.ts`, registered in `institute.module.ts`. Routes `GET/POST /api/stations`, `PUT/DELETE /api/stations/:id`. Scoping via `scopeService.scopeWhere`/`requireScopeId` (now **public**): INSTITUTE → institutionId forced to own scope; RDHS → institution must be in district; PDHS → unrestricted. Duplicate name per institution (case-insensitive) → 409; DELETE with linked equipment → soft-deactivate instead. All writes audited (`CREATE/UPDATE/DELETE/DEACTIVATE`).
+- **Equipment integration**: `CreateEquipmentDto.stationId` — required when `status='Assigned'`; `assignEquipment(..., stationId)` stores + audits it; `PUT /api/equipment/:id/station` (`SetEquipmentStationDto`, `stationId: null` clears). Clearing must use relation form `{ station: { disconnect: true } }` — `EquipmentUpdateInput` has no scalar `stationId` (lone `data: { stationId }` is fine via the unchecked branch). `findEquipment` returns `station {id,name}` and accepts a `stationId` query filter.
 
 ---
 

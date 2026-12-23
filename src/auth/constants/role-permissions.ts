@@ -64,6 +64,10 @@ export const ROLE_PERMISSIONS: Record<RoleType, Permission[]> = {
     Permission.INSTITUTE_CREATE,
     Permission.INSTITUTE_UPDATE,
     Permission.INSTITUTE_DELETE,
+    Permission.STATION_VIEW,
+    Permission.STATION_CREATE,
+    Permission.STATION_UPDATE,
+    Permission.STATION_DELETE,
 
     Permission.INVENTORY_VIEW,
     Permission.INVENTORY_CREATE,
@@ -73,6 +77,7 @@ export const ROLE_PERMISSIONS: Record<RoleType, Permission[]> = {
     Permission.EQUIPMENT_CREATE,
     Permission.EQUIPMENT_UPDATE,
     Permission.EQUIPMENT_ASSIGN,
+    Permission.EQUIPMENT_SET_STATION,
     Permission.EQUIPMENT_DISPOSE,
 
     Permission.REPAIR_REQUEST_VIEW,
@@ -113,6 +118,7 @@ export const ROLE_PERMISSIONS: Record<RoleType, Permission[]> = {
 
   VIEWER_PDHS: [
     Permission.INSTITUTE_VIEW,
+    Permission.STATION_VIEW,
     Permission.INVENTORY_VIEW,
     Permission.EQUIPMENT_VIEW,
     Permission.REPAIR_REQUEST_VIEW,
@@ -128,11 +134,16 @@ export const ROLE_PERMISSIONS: Record<RoleType, Permission[]> = {
     Permission.INSTITUTE_CREATE,
     Permission.INSTITUTE_UPDATE,
     Permission.INSTITUTE_DELETE,
+    Permission.STATION_VIEW,
+    Permission.STATION_CREATE,
+    Permission.STATION_UPDATE,
+    Permission.STATION_DELETE,
 
     Permission.INVENTORY_VIEW,
 
     Permission.EQUIPMENT_VIEW,
     Permission.EQUIPMENT_ASSIGN,
+    Permission.EQUIPMENT_SET_STATION,
 
     Permission.REPAIR_REQUEST_VIEW,
     Permission.REPAIR_REQUEST_CREATE,
@@ -161,10 +172,14 @@ export const ROLE_PERMISSIONS: Record<RoleType, Permission[]> = {
     Permission.INSTITUTE_VIEW,
     Permission.INSTITUTE_CREATE,
     Permission.INSTITUTE_UPDATE,
+    Permission.STATION_VIEW,
+    Permission.STATION_CREATE,
+    Permission.STATION_UPDATE,
 
     Permission.INVENTORY_VIEW,
     Permission.EQUIPMENT_VIEW,
     Permission.EQUIPMENT_ASSIGN,
+    Permission.EQUIPMENT_SET_STATION,
 
     Permission.REPAIR_REQUEST_VIEW,
     Permission.REPAIR_REQUEST_APPROVE_RDHS,
@@ -181,6 +196,7 @@ export const ROLE_PERMISSIONS: Record<RoleType, Permission[]> = {
 
   VIEWER_RDHS: [
     Permission.INSTITUTE_VIEW,
+    Permission.STATION_VIEW,
     Permission.INVENTORY_VIEW,
     Permission.EQUIPMENT_VIEW,
     Permission.REPAIR_REQUEST_VIEW,
@@ -196,10 +212,15 @@ export const ROLE_PERMISSIONS: Record<RoleType, Permission[]> = {
     Permission.INSTITUTE_CREATE,
     Permission.INSTITUTE_UPDATE,
     Permission.INSTITUTE_DELETE,
+    Permission.STATION_VIEW,
+    Permission.STATION_CREATE,
+    Permission.STATION_UPDATE,
+    Permission.STATION_DELETE,
 
     Permission.INVENTORY_VIEW,
     Permission.EQUIPMENT_VIEW,
     Permission.EQUIPMENT_ASSIGN,
+    Permission.EQUIPMENT_SET_STATION,
 
     Permission.REPAIR_REQUEST_VIEW,
     Permission.REPAIR_REQUEST_CREATE,
@@ -229,10 +250,14 @@ export const ROLE_PERMISSIONS: Record<RoleType, Permission[]> = {
     Permission.INSTITUTE_VIEW,
     Permission.INSTITUTE_CREATE,
     Permission.INSTITUTE_UPDATE,
+    Permission.STATION_VIEW,
+    Permission.STATION_CREATE,
+    Permission.STATION_UPDATE,
 
     Permission.INVENTORY_VIEW,
     Permission.INVENTORY_UPDATE,
     Permission.EQUIPMENT_VIEW,
+    Permission.EQUIPMENT_SET_STATION,
 
     Permission.REPAIR_REQUEST_CREATE,
     Permission.REPAIR_REQUEST_UPDATE,
@@ -255,6 +280,7 @@ export const ROLE_PERMISSIONS: Record<RoleType, Permission[]> = {
 
   VIEWER_INSTITUTE: [
     Permission.INSTITUTE_VIEW,
+    Permission.STATION_VIEW,
     Permission.INVENTORY_VIEW,
     Permission.EQUIPMENT_VIEW,
     Permission.REPAIR_REQUEST_VIEW,
@@ -267,6 +293,7 @@ export const ROLE_PERMISSIONS: Record<RoleType, Permission[]> = {
 
   INSTITUTION_USER: [
     Permission.INSTITUTE_VIEW,
+    Permission.STATION_VIEW,
 
     Permission.INVENTORY_VIEW,
 
@@ -289,6 +316,9 @@ export const ROLE_PERMISSIONS: Record<RoleType, Permission[]> = {
     Permission.INSTITUTE_VIEW,
     Permission.INSTITUTE_CREATE,
     Permission.INSTITUTE_UPDATE,
+    Permission.STATION_VIEW,
+    Permission.STATION_CREATE,
+    Permission.STATION_UPDATE,
 
     Permission.INVENTORY_VIEW,
     Permission.INVENTORY_UPDATE,
@@ -298,6 +328,7 @@ export const ROLE_PERMISSIONS: Record<RoleType, Permission[]> = {
     Permission.EQUIPMENT_CREATE,
     Permission.EQUIPMENT_UPDATE,
     Permission.EQUIPMENT_ASSIGN,
+    Permission.EQUIPMENT_SET_STATION,
 
     Permission.REPAIR_REQUEST_VIEW,
     Permission.REPAIR_REQUEST_CREATE,
@@ -306,6 +337,7 @@ export const ROLE_PERMISSIONS: Record<RoleType, Permission[]> = {
 
   BIOMEDICAL_TECHNICIAN: [
     Permission.INSTITUTE_VIEW,
+    Permission.STATION_VIEW,
 
     Permission.INVENTORY_VIEW,
 
@@ -327,6 +359,7 @@ export const ROLE_PERMISSIONS: Record<RoleType, Permission[]> = {
 
   PROCUREMENT_OFFICER: [
     Permission.INSTITUTE_VIEW,
+    Permission.STATION_VIEW,
 
     Permission.PROCUREMENT_VIEW,
     Permission.PROCUREMENT_CREATE,

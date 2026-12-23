@@ -20,6 +20,7 @@ import { EquipmentService } from './equipment.service';
 import {
   CreateEquipmentDto,
   QueryEquipmentDto,
+  SetEquipmentStationDto,
   UpdateEquipmentDto,
 } from './dto/equipment.dto';
 import { buildAuditContext } from '../../common/utils/audit-context.util';
@@ -52,7 +53,8 @@ export class EquipmentController {
   addEquipment(
     @ActiveRole() activeRole: JwtRoleClaim,
     @Body() data: CreateEquipmentDto,
-    @Req() req: Request,  ) {
+    @Req() req: Request,
+  ) {
     return this.service.addEquipment(activeRole, data, buildAuditContext(req));
   }
 
@@ -63,8 +65,14 @@ export class EquipmentController {
     @Param('id') id: string,
     @ActiveRole() activeRole: JwtRoleClaim,
     @Body() data: UpdateEquipmentDto,
-    @Req() req: Request,  ) {
-    return this.service.updateEquipment(activeRole, id, data, buildAuditContext(req));
+    @Req() req: Request,
+  ) {
+    return this.service.updateEquipment(
+      activeRole,
+      id,
+      data,
+      buildAuditContext(req),
+    );
   }
 
   // ── POST /api/equipment/:id/assign ─────────────────────────────────
@@ -79,6 +87,7 @@ export class EquipmentController {
       toInstitutionId: string;
       toEntity: 'RDHS' | 'Institution';
       quantity: number;
+      stationId: string;
     },
   ) {
     return this.service.assignEquipment(
@@ -87,6 +96,27 @@ export class EquipmentController {
       body.toInstitutionId,
       body.toEntity,
       body.quantity,
+      body.stationId,
+      buildAuditContext(req),
+    );
+  }
+
+  // ── PUT /api/equipment/:id/station ────────────────────────────────
+  // Separate from PUT /equipment/:id on purpose: a holder of
+  // EQUIPMENT_SET_STATION can move equipment between stations without
+  // getting full EQUIPMENT_UPDATE rights.
+  @Put(':id/station')
+  @RequirePermission(Permission.EQUIPMENT_SET_STATION)
+  setStation(
+    @Param('id') id: string,
+    @ActiveRole() activeRole: JwtRoleClaim,
+    @Body() body: SetEquipmentStationDto,
+    @Req() req: Request,
+  ) {
+    return this.service.setEquipmentStation(
+      activeRole,
+      id,
+      body.stationId ?? null,
       buildAuditContext(req),
     );
   }

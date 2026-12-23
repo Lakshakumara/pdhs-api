@@ -26,10 +26,28 @@ model Institution {
   equipment      Equipment[]
   district       District?       @relation(fields: [districtId], references: [id])
   repairRequests RepairRequest[]
+  stations       Station[]
   users          User[]
   workOrders     WorkOrder[]     @relation("InstitutionWorkOrders")
 
   @@map("institutions")
+}
+
+// Sub-location inside an institute where equipment is installed
+// (Ward 1, OPD, Skin Clinic, Theater, Admin Office, …).
+model Station {
+  id            String       @id
+  name          String
+  active        Boolean      @default(true)
+  institutionId String
+  institution   Institution  @relation(fields: [institutionId], references: [id], onDelete: Cascade)
+  equipment     Equipment[]
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+
+  @@unique([institutionId, name])
+  @@index([institutionId])
+  @@map("stations")
 }
 
 model User {
@@ -218,10 +236,12 @@ model Equipment {
   warrantyPeriodMonths  Int?
   status                String
   assignedInstitutionId String?
+  stationId             String?
   createdAt             DateTime              @default(now())
   updatedAt             DateTime              @updatedAt
   assignments           Assignment[]
   assignedInstitution   Institution?          @relation(fields: [assignedInstitutionId], references: [id])
+  station               Station?              @relation(fields: [stationId], references: [id], onDelete: SetNull)
   supplier              Supplier?             @relation(fields: [supplierId], references: [id], onDelete: SetNull)
   disposal              EquipmentDisposal?
   spareParts            EquipmentSpareParts[]
@@ -232,6 +252,7 @@ model Equipment {
   @@index([category])
   @@index([type])
   @@index([assignedInstitutionId])
+  @@index([stationId])
   @@index([supplierId])
   @@index([name])
   @@index([serialNumber])
