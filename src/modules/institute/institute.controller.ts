@@ -25,6 +25,7 @@ import {
   QueryInstituteDto,
   UpdateInstituteDto,
 } from './dto/institute.dto';
+import { CreateDistrictDto, UpdateDistrictDto } from './dto/district.dto';
 
 @UseGuards(JwtAuthGuard, ActiveRoleGuard, PermissionGuard)
 @Controller(['api/institutions', 'api/institute'])
@@ -35,6 +36,13 @@ export class InstituteController {
   @SkipPermission()
   getDistricts(@ActiveRole() activeRole: JwtRoleClaim) {
     return this.service.findDistricts(activeRole);
+  }
+
+  // Must stay ABOVE @Get(':id') — otherwise Express matches "types" as an :id.
+  @Get('types')
+  @SkipPermission()
+  getInstituteTypes(@ActiveRole() activeRole: JwtRoleClaim) {
+    return this.service.findInstituteTypes(activeRole);
   }
 
   @Get()
@@ -139,5 +147,27 @@ export class DistrictController {
   @SkipPermission()
   getDistricts(@ActiveRole() activeRole: JwtRoleClaim) {
     return this.service.findDistricts(activeRole);
+  }
+
+  @Post()
+  @RequirePermission(Permission.DISTRICT_CREATE)
+  createDistrict(@Body() dto: CreateDistrictDto, @Req() req: Request) {
+    return this.service.createDistrict(dto, buildAuditContext(req));
+  }
+
+  @Put(':id')
+  @RequirePermission(Permission.DISTRICT_UPDATE)
+  updateDistrict(
+    @Param('id') id: string,
+    @Body() dto: UpdateDistrictDto,
+    @Req() req: Request,
+  ) {
+    return this.service.updateDistrict(id, dto, buildAuditContext(req));
+  }
+
+  @Delete(':id')
+  @RequirePermission(Permission.DISTRICT_DELETE)
+  deleteDistrict(@Param('id') id: string, @Req() req: Request) {
+    return this.service.deleteDistrict(id, buildAuditContext(req));
   }
 }

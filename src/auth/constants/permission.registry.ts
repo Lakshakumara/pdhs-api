@@ -59,6 +59,36 @@ export const PERMISSIONS = {
     action: 'delete',
   },
 
+  // Districts (system configuration — admin panel)
+  DISTRICT_VIEW: {
+    group: 'Districts',
+    label: 'View Districts',
+    description: 'Can view the district list in the admin panel',
+    icon: 'pi-map',
+    action: 'view',
+  },
+  DISTRICT_CREATE: {
+    group: 'Districts',
+    label: 'Create District',
+    description: 'Can add a new district',
+    icon: 'pi-map',
+    action: 'create',
+  },
+  DISTRICT_UPDATE: {
+    group: 'Districts',
+    label: 'Update District',
+    description: 'Can rename a district',
+    icon: 'pi-map',
+    action: 'update',
+  },
+  DISTRICT_DELETE: {
+    group: 'Districts',
+    label: 'Delete District',
+    description: 'Can delete a district that has no linked institutions',
+    icon: 'pi-map',
+    action: 'delete',
+  },
+
   // Inventory
   INVENTORY_VIEW: {
     group: 'Inventory',

@@ -12,6 +12,7 @@ export const ID_PREFIXES = {
   SUPPLIER: 'SUP',
   INSTITUTION: 'INST',
   STATION: 'STA',
+  DISTRICT: 'DIST',
 } as const;
 
 export type IdPrefix = (typeof ID_PREFIXES)[keyof typeof ID_PREFIXES];

@@ -1,4 +1,5 @@
 import {
+  ConflictException,
   ForbiddenException,
   Injectable,
   NotFoundException,
@@ -14,6 +15,7 @@ import {
   QueryInstituteDto,
   UpdateInstituteDto,
 } from './dto/institute.dto';
+import { CreateDistrictDto, UpdateDistrictDto } from './dto/district.dto';
 
 @Injectable()
 export class InstituteService {
@@ -24,14 +26,54 @@ export class InstituteService {
     private readonly auditService: AuditService,
   ) {}
 
-  async findDistricts(_activeRole?: JwtRoleClaim) {
+  async findDistricts(activeRole?: JwtRoleClaim) {
+    const include = { _count: { select: { institutions: true } } } as const;
+    // scope: PDHS → all districts, RDHS → own district, INSTITUTE → own district
+    if (activeRole?.scopeType === 'RDHS') {
+      const id = this.scopeService.requireScopeId(activeRole);
+      return this.prisma.district.findMany({
+        where: { id },
+        orderBy: { name: 'asc' },
+        include,
+      });
+    }
+    if (activeRole?.scopeType === 'INSTITUTE') {
+      const inst = await this.prisma.institution.findUnique({
+        where: { id: this.scopeService.requireScopeId(activeRole) },
+        select: { districtId: true },
+      });
+      if (!inst?.districtId) return [];
+      return this.prisma.district.findMany({
+        where: { id: inst.districtId },
+        orderBy: { name: 'asc' },
+        include,
+      });
+    }
     return this.prisma.district.findMany({
       orderBy: { name: 'asc' },
+      include,
     });
   }
 
+  /** Distinct facility types actually used in the DB (scope-filtered). */
+  async findInstituteTypes(activeRole?: JwtRoleClaim) {
+    const scopeWhere = activeRole
+      ? this.scopeService.instituteWhere(activeRole)
+      : {};
+    const rows = await this.prisma.institution.findMany({
+      where: scopeWhere,
+      distinct: ['type'],
+      select: { type: true },
+      orderBy: { type: 'asc' },
+    });
+    return rows.map((r) => r.type);
+  }
+
   async findInstitutions(activeRole: JwtRoleClaim, query: QueryInstituteDto) {
-    const scopeWhere = this.scopeService.instituteWhere(activeRole);
+    const scopeWhere = this.scopeService.instituteWhere(activeRole) as {
+      id?: string;
+      districtId?: string;
+    };
 
     const where: any = { ...scopeWhere };
 
@@ -44,7 +86,14 @@ export class InstituteService {
       where.type = query.type.trim();
     }
 
-    if (query.districtId && query.districtId.trim()) {
+    // district filter is PDHS-only — RDHS/INSTITUTE are already fixed to
+    // their own scope and must not be able to widen it via this param
+    if (
+      query.districtId &&
+      query.districtId.trim() &&
+      !scopeWhere.districtId &&
+      !scopeWhere.id
+    ) {
       where.districtId = query.districtId.trim();
     }
 
@@ -291,5 +340,108 @@ export class InstituteService {
     }
 
     return result;
+  }
+
+  // ── Districts (admin panel) ──────────────────────────────────────────
+
+  private async findDuplicateDistrict(name: string, excludeId?: string) {
+    return this.prisma.district.findFirst({
+      where: {
+        name: { equals: name, mode: 'insensitive' },
+        ...(excludeId ? { NOT: { id: excludeId } } : {}),
+      },
+      select: { id: true },
+    });
+  }
+
+  async createDistrict(dto: CreateDistrictDto, ctx?: AuditContext) {
+    const name = dto.name.trim();
+
+    const dup = await this.findDuplicateDistrict(name);
+    if (dup) {
+      throw new ConflictException(`District "${name}" already exists`);
+    }
+
+    const id = await this.idService.generate(ID_PREFIXES.DISTRICT);
+    const district = await this.prisma.district.create({
+      data: { id, name },
+      include: { _count: { select: { institutions: true } } },
+    });
+
+    if (ctx) {
+      await this.auditService.log(ctx, {
+        action: 'CREATE',
+        entityName: 'District',
+        recordId: district.id,
+        description: `Created district: ${district.name}`,
+        metadata: { id: district.id, name: district.name },
+      });
+    }
+
+    return district;
+  }
+
+  async updateDistrict(id: string, dto: UpdateDistrictDto, ctx?: AuditContext) {
+    const existing = await this.prisma.district.findUnique({ where: { id } });
+    if (!existing) {
+      throw new NotFoundException(`District with ID "${id}" not found`);
+    }
+
+    const name = dto.name.trim();
+    if (name.toLowerCase() !== existing.name.toLowerCase()) {
+      const dup = await this.findDuplicateDistrict(name, id);
+      if (dup) {
+        throw new ConflictException(`District "${name}" already exists`);
+      }
+    }
+
+    const updated = await this.prisma.district.update({
+      where: { id },
+      data: { name },
+      include: { _count: { select: { institutions: true } } },
+    });
+
+    if (ctx) {
+      await this.auditService.log(ctx, {
+        action: 'UPDATE',
+        entityName: 'District',
+        recordId: updated.id,
+        description: `Renamed district: ${existing.name} → ${updated.name}`,
+        metadata: { previous: { name: existing.name }, name: updated.name },
+      });
+    }
+
+    return updated;
+  }
+
+  async deleteDistrict(id: string, ctx?: AuditContext) {
+    const district = await this.prisma.district.findUnique({
+      where: { id },
+      include: { _count: { select: { institutions: true } } },
+    });
+    if (!district) {
+      throw new NotFoundException(`District with ID "${id}" not found`);
+    }
+
+    const count = district._count.institutions;
+    if (count > 0) {
+      throw new ConflictException(
+        `${count} institution${count === 1 ? '' : 's'} still linked to "${district.name}" — reassign them first`,
+      );
+    }
+
+    await this.prisma.district.delete({ where: { id } });
+
+    if (ctx) {
+      await this.auditService.log(ctx, {
+        action: 'DELETE',
+        entityName: 'District',
+        recordId: id,
+        description: `Deleted district: ${district.name}`,
+        metadata: { id, name: district.name },
+      });
+    }
+
+    return district;
   }
 }

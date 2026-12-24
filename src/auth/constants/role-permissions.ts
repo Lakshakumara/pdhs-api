@@ -69,6 +69,11 @@ export const ROLE_PERMISSIONS: Record<RoleType, Permission[]> = {
     Permission.STATION_UPDATE,
     Permission.STATION_DELETE,
 
+    Permission.DISTRICT_VIEW,
+    Permission.DISTRICT_CREATE,
+    Permission.DISTRICT_UPDATE,
+    Permission.DISTRICT_DELETE,
+
     Permission.INVENTORY_VIEW,
     Permission.INVENTORY_CREATE,
     Permission.INVENTORY_UPDATE,
