@@ -164,16 +164,14 @@ export const seedData = {
     { id: 'inst_pdhs', name: 'Sabaragamuwa PDHS Office', type: 'PDHS Office', active: true },
     { id: 'inst_rdhs_rat', name: 'Rathnapura RDHS Office', type: 'RDHS Office', districtId: 'dist_rat', active: true },
     { id: 'inst_rdhs_keg', name: 'Kegalle RDHS Office', type: 'RDHS Office', districtId: 'dist_keg', active: true },
-    { id: 'inst_bh_keg', name: 'Kegalle Base Hospital', type: 'Base Hospital', districtId: 'dist_keg', active: true },
     { id: 'inst_bh_bal', name: 'Balangoda Base Hospital', type: 'Base Hospital', districtId: 'dist_rat', active: true },
-    { id: 'inst_bh_kar', name: 'Karawanella Base Hospital', type: 'Base Hospital', districtId: 'dist_keg', active: true },
     { id: 'inst_bh_kal', name: 'Kalawana Base Hospital', type: 'Base Hospital', districtId: 'dist_rat', active: true },
     { id: 'inst_bh_kah', name: 'Kahawatta Base Hospital', type: 'Base Hospital', districtId: 'dist_rat', active: true },
     { id: 'inst_bh_ehe', name: 'Eheliyagoda Base Hospital', type: 'Base Hospital', districtId: 'dist_rat', active: true },
     { id: 'inst_bh_kol', name: 'Kolonna Base Hospital', type: 'Base Hospital', districtId: 'dist_rat', active: true },
+    { id: 'inst_bh_kar', name: 'Karawanella Base Hospital', type: 'Base Hospital', districtId: 'dist_keg', active: true },
     { id: 'inst_bh_maw', name: 'Mawanalla Base Hospital', type: 'Base Hospital', districtId: 'dist_keg', active: true },
     { id: 'inst_bh_war', name: 'Warakapola Base Hospital', type: 'Base Hospital', districtId: 'dist_keg', active: true },
-    { id: 'inst_moh_rat', name: 'MOH Office Rathnapura', type: 'MOH Office', districtId: 'dist_rat', active: true },
     { id: 'inst_std_rat', name: 'STD Clinic Rathnapura', type: 'STD Clinic', districtId: 'dist_rat', active: true },
     { id: 'inst_rmsd_rat', name: 'RMSD Rathnapura', type: 'Regional Medical Supply Division (RMSD)', districtId: 'dist_rat', active: true }
   ],
@@ -263,14 +261,14 @@ export const seedData = {
       institutionId: 'inst_rdhs_keg'
     },
     {
-      id: 'usr_dh_bal',
+      id: 'usr_bh_bal',
       username: 'dh_bal_user',
       fullName: 'Balangoda BH User',
       email: 'priyanthi@dh-bal.health.lk',
       passwordHash: DEFAULT_PASSWORD_HASH,
       mustChangePassword: true,
       active: false,
-      institutionId: 'inst_dh_bal'
+      institutionId: 'inst_bh_bal'
     },
 
     // ── Base Hospital review accounts (8 BHs × admin + user) ──
@@ -283,7 +281,7 @@ export const seedData = {
       passwordHash: DEFAULT_PASSWORD_HASH,
       mustChangePassword: false,
       active: false,
-      institutionId: 'inst_dh_bal'
+      institutionId: 'inst_bh_bal'
     },
     {
       id: 'usr_bh_kahawatta_admin',
@@ -293,7 +291,7 @@ export const seedData = {
       passwordHash: DEFAULT_PASSWORD_HASH,
       mustChangePassword: false,
       active: false,
-      institutionId: 'inst_bh_kahawatta'
+      institutionId: 'inst_bh_kah'
     },
     {
       id: 'usr_bh_kahawatta_user',
@@ -303,7 +301,7 @@ export const seedData = {
       passwordHash: DEFAULT_PASSWORD_HASH,
       mustChangePassword: false,
       active: false,
-      institutionId: 'inst_bh_kahawatta'
+      institutionId: 'inst_bh_kah'
     },
     {
       id: 'usr_bh_kalawana_admin',
@@ -445,21 +443,21 @@ export const seedData = {
     { id: 'ur_006', userId: 'usr_store1', role: 'STORE_KEEPER', scopeType: 'PDHS', scopeId: null, assignedById: 'usr_admin' },
     // ── RDHS Level ──
     { id: 'ur_007', userId: 'usr_rdhs_rat', role: 'SUPER_ADMIN_RDHS', scopeType: 'RDHS', scopeId: 'dist_rat', assignedById: 'usr_super_admin' },
-    { id: 'ur_008', userId: 'usr_rdhs_keg', role: 'ADMIN_RDHS', scopeType: 'RDHS', scopeId: 'dist_keg', assignedById: 'usr_super_admin' },
+    { id: 'ur_008', userId: 'usr_rdhs_keg', role: 'SUPER_ADMIN_RDHS', scopeType: 'RDHS', scopeId: 'dist_keg', assignedById: 'usr_super_admin' },
     // ── Institute Level ──
-   { id: 'ur_010', userId: 'usr_dh_bal', role: 'INSTITUTION_USER', scopeType: 'INSTITUTE', scopeId: 'inst_dh_bal', assignedById: 'usr_rdhs_rat' },
+   { id: 'ur_010', userId: 'usr_bh_bal', role: 'INSTITUTION_USER', scopeType: 'INSTITUTE', scopeId: 'inst_bh_bal', assignedById: 'usr_rdhs_rat' },
     // ── Base Hospital review accounts (8 BHs × admin + user) ──
-    { id: 'ur_bh_balangoda_admin', userId: 'usr_bh_balangoda_admin', role: 'ADMIN_INSTITUTE', scopeType: 'INSTITUTE', scopeId: 'inst_dh_bal', assignedById: 'usr_super_admin' },
-    { id: 'ur_bh_kahawatta_admin', userId: 'usr_bh_kahawatta_admin', role: 'ADMIN_INSTITUTE', scopeType: 'INSTITUTE', scopeId: 'inst_bh_kahawatta', assignedById: 'usr_super_admin' },
-    { id: 'ur_bh_kahawatta_user', userId: 'usr_bh_kahawatta_user', role: 'INSTITUTION_USER', scopeType: 'INSTITUTE', scopeId: 'inst_bh_kahawatta', assignedById: 'usr_super_admin' },
-    { id: 'ur_bh_kalawana_admin', userId: 'usr_bh_kalawana_admin', role: 'ADMIN_INSTITUTE', scopeType: 'INSTITUTE', scopeId: 'inst_pmcu_kal', assignedById: 'usr_super_admin' },
-    { id: 'ur_bh_kalawana_user', userId: 'usr_bh_kalawana_user', role: 'INSTITUTION_USER', scopeType: 'INSTITUTE', scopeId: 'inst_pmcu_kal', assignedById: 'usr_super_admin' },
-    { id: 'ur_bh_eheliyagoda_admin', userId: 'usr_bh_eheliyagoda_admin', role: 'ADMIN_INSTITUTE', scopeType: 'INSTITUTE', scopeId: 'inst_bh_eheliyagoda', assignedById: 'usr_super_admin' },
-    { id: 'ur_bh_eheliyagoda_user', userId: 'usr_bh_eheliyagoda_user', role: 'INSTITUTION_USER', scopeType: 'INSTITUTE', scopeId: 'inst_bh_eheliyagoda', assignedById: 'usr_super_admin' },
-    { id: 'ur_bh_kolonna_admin', userId: 'usr_bh_kolonna_admin', role: 'ADMIN_INSTITUTE', scopeType: 'INSTITUTE', scopeId: 'inst_bh_kolonna', assignedById: 'usr_super_admin' },
-    { id: 'ur_bh_kolonna_user', userId: 'usr_bh_kolonna_user', role: 'INSTITUTION_USER', scopeType: 'INSTITUTE', scopeId: 'inst_bh_kolonna', assignedById: 'usr_super_admin' },
-    { id: 'ur_bh_mawanalla_admin', userId: 'usr_bh_mawanalla_admin', role: 'ADMIN_INSTITUTE', scopeType: 'INSTITUTE', scopeId: 'inst_bh_mawanalla', assignedById: 'usr_super_admin' },
-    { id: 'ur_bh_mawanalla_user', userId: 'usr_bh_mawanalla_user', role: 'INSTITUTION_USER', scopeType: 'INSTITUTE', scopeId: 'inst_bh_mawanalla', assignedById: 'usr_super_admin' },
+    { id: 'ur_bh_balangoda_admin', userId: 'usr_bh_balangoda_admin', role: 'ADMIN_INSTITUTE', scopeType: 'INSTITUTE', scopeId: 'inst_bh_bal', assignedById: 'usr_super_admin' },
+    { id: 'ur_bh_kahawatta_admin', userId: 'usr_bh_kahawatta_admin', role: 'ADMIN_INSTITUTE', scopeType: 'INSTITUTE', scopeId: 'inst_bh_kah', assignedById: 'usr_super_admin' },
+    { id: 'ur_bh_kahawatta_user', userId: 'usr_bh_kahawatta_user', role: 'INSTITUTION_USER', scopeType: 'INSTITUTE', scopeId: 'inst_bh_kah', assignedById: 'usr_super_admin' },
+    { id: 'ur_bh_kalawana_admin', userId: 'usr_bh_kalawana_admin', role: 'ADMIN_INSTITUTE', scopeType: 'INSTITUTE', scopeId: 'inst_bh_kal', assignedById: 'usr_super_admin' },
+    { id: 'ur_bh_kalawana_user', userId: 'usr_bh_kalawana_user', role: 'INSTITUTION_USER', scopeType: 'INSTITUTE', scopeId: 'inst_bh_kal', assignedById: 'usr_super_admin' },
+    { id: 'ur_bh_eheliyagoda_admin', userId: 'usr_bh_eheliyagoda_admin', role: 'ADMIN_INSTITUTE', scopeType: 'INSTITUTE', scopeId: 'inst_bh_ehe', assignedById: 'usr_super_admin' },
+    { id: 'ur_bh_eheliyagoda_user', userId: 'usr_bh_eheliyagoda_user', role: 'INSTITUTION_USER', scopeType: 'INSTITUTE', scopeId: 'inst_bh_ehe', assignedById: 'usr_super_admin' },
+    { id: 'ur_bh_kolonna_admin', userId: 'usr_bh_kolonna_admin', role: 'ADMIN_INSTITUTE', scopeType: 'INSTITUTE', scopeId: 'inst_bh_kol', assignedById: 'usr_super_admin' },
+    { id: 'ur_bh_kolonna_user', userId: 'usr_bh_kolonna_user', role: 'INSTITUTION_USER', scopeType: 'INSTITUTE', scopeId: 'inst_bh_kol', assignedById: 'usr_super_admin' },
+    { id: 'ur_bh_mawanalla_admin', userId: 'usr_bh_mawanalla_admin', role: 'ADMIN_INSTITUTE', scopeType: 'INSTITUTE', scopeId: 'inst_bh_maw', assignedById: 'usr_super_admin' },
+    { id: 'ur_bh_mawanalla_user', userId: 'usr_bh_mawanalla_user', role: 'INSTITUTION_USER', scopeType: 'INSTITUTE', scopeId: 'inst_bh_maw', assignedById: 'usr_super_admin' },
     { id: 'ur_bh_warakapola_admin', userId: 'usr_bh_warakapola_admin', role: 'ADMIN_INSTITUTE', scopeType: 'INSTITUTE', scopeId: 'inst_bh_war', assignedById: 'usr_super_admin' },
     { id: 'ur_bh_warakapola_user', userId: 'usr_bh_warakapola_user', role: 'INSTITUTION_USER', scopeType: 'INSTITUTE', scopeId: 'inst_bh_war', assignedById: 'usr_super_admin' },
     { id: 'ur_bh_karawanella_admin', userId: 'usr_bh_karawanella_admin', role: 'ADMIN_INSTITUTE', scopeType: 'INSTITUTE', scopeId: 'inst_bh_kar', assignedById: 'usr_super_admin' },
@@ -497,11 +495,11 @@ export const seedData = {
     // usr_rdhs_rat → SUPER_ADMIN_RDHS
     ...seedPermissions('usr_rdhs_rat', RoleType.SUPER_ADMIN_RDHS, 'usr_super_admin'),
 
-    // usr_rdhs_keg → ADMIN_RDHS
-    ...seedPermissions('usr_rdhs_keg', RoleType.ADMIN_RDHS, 'usr_super_admin'),
+    // usr_rdhs_keg → SUPER_ADMIN_RDHS
+    ...seedPermissions('usr_rdhs_keg', RoleType.SUPER_ADMIN_RDHS, 'usr_super_admin'),
 
-    // usr_dh_bal → INSTITUTION_USER
-    ...seedPermissions('usr_dh_bal', RoleType.INSTITUTION_USER, 'usr_super_admin'),
+    // usr_bh_bal → INSTITUTION_USER
+    ...seedPermissions('usr_bh_bal', RoleType.INSTITUTION_USER, 'usr_super_admin'),
 
     // ── Base Hospital review accounts → role defaults ──
     ...seedPermissions('usr_bh_balangoda_admin', RoleType.ADMIN_INSTITUTE, 'usr_super_admin'),

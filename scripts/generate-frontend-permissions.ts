@@ -17,7 +17,7 @@ const permsContent = `// AUTO-GENERATED from pdhs-api/src/auth/constants/permiss
 // DO NOT EDIT - run npm run gen:perms in pdhs-api
 
 export enum Permission {
-${Object.keys(PERMISSIONS).map((k) => ` ${k} = '${k}',`).join('\n')}
+${Object.keys(PERMISSIONS).map((k) => `  ${k} = '${k}',`).join('\n')}
 }
 
 export type PermissionKey = keyof typeof Permission;
