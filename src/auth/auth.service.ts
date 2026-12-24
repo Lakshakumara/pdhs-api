@@ -4,6 +4,7 @@ import {
   BadRequestException,
   NotFoundException,
   ForbiddenException,
+  ConflictException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import { ConfigService } from '@nestjs/config';
@@ -314,6 +315,58 @@ export class AuthService {
         entityName: 'User',
         recordId: user.id,
         description: `${user.fullName} changed their own password`,
+      },
+    );
+  }
+
+  // ───────────────────────────────────────────────────────────────────────
+  // CHANGE USERNAME (authenticated user renaming their own account)
+  // ───────────────────────────────────────────────────────────────────────
+
+  async changeUsername(
+    userId: string,
+    currentPassword: string,
+    newUsername: string,
+    meta?: RequestMeta,
+  ): Promise<void> {
+    const user = await this.prisma.user.findUnique({ where: { id: userId } });
+    if (!user) throw new NotFoundException('User not found');
+
+    const valid = await bcrypt.compare(currentPassword, user.passwordHash);
+    if (!valid) {
+      throw new UnauthorizedException('Current password is incorrect');
+    }
+
+    const existing = await this.prisma.user.findFirst({
+      where: { username: newUsername, NOT: { id: userId } },
+      select: { id: true },
+    });
+    if (existing) throw new ConflictException('Username already taken');
+
+    await this.prisma.$transaction([
+      this.prisma.user.update({
+        where: { id: userId },
+        data: { username: newUsername },
+      }),
+      // The JWT embeds the old username — force re-login everywhere
+      this.prisma.refreshToken.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      }),
+    ]);
+
+    await this.auditService.log(
+      {
+        userId: user.id,
+        userName: user.fullName,
+        userRole: 'SELF',
+        ipAddress: meta?.ip,
+      },
+      {
+        action: AUDIT_ACTIONS.CHANGE_USERNAME,
+        entityName: 'User',
+        recordId: user.id,
+        description: `${user.fullName} changed their username from "${user.username}" to "${newUsername}"`,
       },
     );
   }

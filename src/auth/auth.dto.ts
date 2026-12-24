@@ -1,4 +1,10 @@
-import { IsEmail, IsNotEmpty, IsString, MinLength } from 'class-validator';
+import {
+  IsEmail,
+  IsNotEmpty,
+  IsString,
+  Matches,
+  MinLength,
+} from 'class-validator';
 
 export class LoginDto {
   @IsString()
@@ -24,6 +30,20 @@ export class ChangePasswordDto {
   @IsString()
   @MinLength(8)
   newPassword!: string;
+}
+
+export class ChangeUsernameDto {
+  @IsString()
+  @IsNotEmpty()
+  currentPassword!: string;
+
+  @IsString()
+  @MinLength(3)
+  @Matches(/^[a-z0-9._-]+$/, {
+    message:
+      'Username may only contain lowercase letters, numbers, dots, hyphens, underscores',
+  })
+  newUsername!: string;
 }
 
 export class ForgotPasswordDto {

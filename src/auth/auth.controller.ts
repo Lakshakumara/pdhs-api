@@ -15,6 +15,7 @@ import {
   LoginDto,
   RefreshTokenDto,
   ChangePasswordDto,
+  ChangeUsernameDto,
   ForgotPasswordDto,
   ResetPasswordDto,
 } from './auth.dto';
@@ -127,6 +128,24 @@ export class AuthController {
       (req.user as JwtPayload).sub,
       dto.currentPassword,
       dto.newPassword,
+      { ip: req.ip },
+    );
+  }
+
+  // ───────────────────────────────────────────────────────────────────────
+  // POST /api/auth/change-username
+  // Body: { currentPassword, newUsername }
+  // Self-service rename. Revokes all refresh tokens because the JWT
+  // embeds the old username — the frontend logs the user out afterwards.
+  // ───────────────────────────────────────────────────────────────────────
+  @UseGuards(JwtAuthGuard)
+  @Post('change-username')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  async changeUsername(@Req() req: Request, @Body() dto: ChangeUsernameDto) {
+    await this.authService.changeUsername(
+      (req.user as JwtPayload).sub,
+      dto.currentPassword,
+      dto.newUsername,
       { ip: req.ip },
     );
   }
